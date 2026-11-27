@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A Chess Engine in a Browser Tab: Node Budgets, Not Clocks</title>
+<meta name="description" content="How the Play5s chess opponent thinks in a Web Worker: a 0x88 board, alpha-beta search with quiescence, and a fixed node budget per level instead of a timer.">
+<link rel="canonical" href="https://play5s-games.github.io/notes/chess-engine-browser-tab-node-budget/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#14306E">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Play5s Developer Notes">
+<meta property="og:title" content="A Chess Engine in a Browser Tab: Node Budgets, Not Clocks">
+<meta property="og:description" content="How the Play5s chess opponent thinks in a Web Worker: a 0x88 board, alpha-beta search with quiescence, and a fixed node budget per level instead of a timer.">
+<meta property="og:url" content="https://play5s-games.github.io/notes/chess-engine-browser-tab-node-budget/">
+<meta property="og:image" content="https://play5s-games.github.io/og/chess-engine-browser-tab-node-budget.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A Chess Engine in a Browser Tab: Node Budgets, Not Clocks: Play5s developer pages">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="A Chess Engine in a Browser Tab: Node Budgets, Not Clocks">
+<meta name="twitter:description" content="How the Play5s chess opponent thinks in a Web Worker: a 0x88 board, alpha-beta search with quiescence, and a fixed node budget per level instead of a timer.">
+<meta name="twitter:image" content="https://play5s-games.github.io/og/chess-engine-browser-tab-node-budget.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/atkinson-hyperlegible-400-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/bungee-400-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.f887b71e.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://play5s.com/#organization","name":"Play5s","url":"https://play5s.com/","logo":{"@type":"ImageObject","url":"https://play5s.com/brand/icon-512.png","width":512,"height":512}},{"@type":"WebSite","@id":"https://play5s-games.github.io/#website","url":"https://play5s-games.github.io/","name":"Play5s Developer Notes","inLanguage":"en","publisher":{"@id":"https://play5s.com/#organization"},"about":{"@id":"https://play5s.com/#website"}},{"@type":"TechArticle","@id":"https://play5s-games.github.io/notes/chess-engine-browser-tab-node-budget/#article","headline":"A Chess Engine in a Browser Tab: Node Budgets, Not Clocks","name":"A Chess Engine in a Browser Tab: Node Budgets, Not Clocks","description":"How the Play5s chess opponent thinks in a Web Worker: a 0x88 board, alpha-beta search with quiescence, and a fixed node budget per level instead of a timer.","url":"https://play5s-games.github.io/notes/chess-engine-browser-tab-node-budget/","mainEntityOfPage":"https://play5s-games.github.io/notes/chess-engine-browser-tab-node-budget/","inLanguage":"en","datePublished":"2026-11-27","dateModified":"2026-11-27","author":{"@id":"https://play5s.com/#organization"},"publisher":{"@id":"https://play5s.com/#organization"},"isPartOf":{"@id":"https://play5s-games.github.io/#website"},"image":"https://play5s-games.github.io/og/chess-engine-browser-tab-node-budget.png","articleSection":["Why count nodes instead of seconds?","How is the board represented?","What does the search do?","How do the six levels differ?","How does it stay off the main thread?","How do we know the move generator is right?","What are the limits?"],"wordCount":1383},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://play5s-games.github.io/"},{"@type":"ListItem","position":2,"name":"Developer notes","item":"https://play5s-games.github.io/notes/"},{"@type":"ListItem","position":3,"name":"A chess engine in a tab","item":"https://play5s-games.github.io/notes/chess-engine-browser-tab-node-budget/"}]}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="mast"><div class="mast-in">
+<a class="brand" href="/"><img src="/icon.svg" width="40" height="40" alt=""><span class="brand-name">Play5s<small>Developer notes</small></span></a>
+<nav aria-label="Site"><a href="/releases/">Release log</a><a href="/notes/" aria-current="page">Developer notes</a></nav>
+</div></header>
+<main id="main" tabindex="-1">
+<div class="sheet"><article class="doc">
+<nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">Home</a></li><li><a href="/notes/">Developer notes</a></li><li><span aria-current="page">A chess engine in a tab</span></li></ol></nav>
+<header>
+<h1>A Chess Engine in a Browser Tab: Node Budgets, Not Clocks</h1>
+<p class="lede"><strong>The Play5s chess opponent runs in the player's own browser, and each of its six levels is limited by a number of search nodes rather than a number of seconds.</strong> A level then plays at the same strength on a phone and on a desktop: a slow device takes longer instead of playing weaker. It uses a 0x88 board, alpha-beta search with quiescence and a transposition table, runs in a Web Worker so the board keeps moving, and plays its weaker levels weak on purpose.</p>
+<p class="scope">This note covers only the computer player that runs in the page.</p>
+<p class="byline">By the Play5s developers. Published <time datetime="2026-11-27">27 November 2026</time>. 6 minute read.</p>
+</header>
+<section id="nodes" aria-labelledby="nodes-h">
+<h2 id="nodes-h">Why count nodes instead of seconds?</h2>
+<figure class="fig"><div class="fig-wide"><svg viewBox="0 0 760 290" role="img" aria-label="Bar diagram of iterative deepening: nested bars for depths 1 to 5 fit inside a node budget line, and the depth 6 bar crosses it and is discarded" xmlns="http://www.w3.org/2000/svg" font-family="Atkinson Hyperlegible, system-ui, sans-serif"><rect width="760" height="290" rx="14" fill="#FFF8E8"/><text x="40" y="34" fill="#14306E" font-size="15" font-weight="700">one search, nodes counted left to right</text><defs><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#F3D9D6"/><path d="M0 0V8" stroke="#D7261E" stroke-width="3"/></pattern></defs><rect x="40" y="58" width="24" height="26" rx="3" fill="#14306E" stroke="#14306E" stroke-width="1.5"/><path d="M44 84 V92" stroke="#14306E" stroke-width="1"/><text x="47" y="104" fill="#14306E" font-size="12" font-weight="700">depth 1</text><rect x="64" y="58" width="52" height="26" rx="3" fill="#1F4FB4" stroke="#14306E" stroke-width="1.5"/><path d="M68 84 V110" stroke="#14306E" stroke-width="1"/><text x="71" y="122" fill="#14306E" font-size="12" font-weight="700">depth 2</text><rect x="116" y="58" width="86" height="26" rx="3" fill="#3F6FD0" stroke="#14306E" stroke-width="1.5"/><path d="M120 84 V128" stroke="#14306E" stroke-width="1"/><text x="123" y="140" fill="#14306E" font-size="12" font-weight="700">depth 3</text><rect x="202" y="58" width="150" height="26" rx="3" fill="#6B92E0" stroke="#14306E" stroke-width="1.5"/><path d="M206 84 V92" stroke="#14306E" stroke-width="1"/><text x="209" y="104" fill="#14306E" font-size="12" font-weight="700">depth 4</text><rect x="352" y="58" width="190" height="26" rx="3" fill="#93AEEA" stroke="#14306E" stroke-width="1.5"/><path d="M356 84 V110" stroke="#14306E" stroke-width="1"/><text x="359" y="122" fill="#14306E" font-size="12" font-weight="700">depth 5</text><rect x="542" y="58" width="184" height="26" rx="3" fill="url(#hatch)" stroke="#D7261E" stroke-width="1.5"/><path d="M546 84 V92" stroke="#D7261E" stroke-width="1"/><text x="549" y="104" fill="#D7261E" font-size="12" font-weight="700">depth 6</text><path d="M680 42 V90" stroke="#D7261E" stroke-width="3"/><text x="674" y="50" fill="#D7261E" font-size="14" font-weight="700" text-anchor="end">node budget</text><text x="688" y="50" fill="#D7261E" font-size="13">stop</text><path d="M460 150 V180" stroke="#14306E" stroke-width="2" fill="none"/><path d="M454 174 L460 182 L466 174" fill="#14306E"/><rect x="310" y="184" width="300" height="50" rx="8" fill="#FFFFFF" stroke="#14306E" stroke-width="2"/><text x="460" y="206" fill="#14306E" font-size="15" font-weight="700" text-anchor="middle">Reply: best move of depth 5</text><text x="460" y="225" fill="#5A3E26" font-size="13" text-anchor="middle">the unfinished depth 6 is discarded</text><text x="40" y="208" fill="#2A1B0F" font-size="14">A level = deepest iteration + node count.</text><text x="40" y="228" fill="#2A1B0F" font-size="14">No clock: every device searches the same amount.</text></svg></div><div class="fig-narrow"><svg viewBox="0 0 400 330" role="img" aria-label="Bar diagram of iterative deepening: nested bars for depths 1 to 5 fit inside a node budget line, and the depth 6 bar crosses it and is discarded" xmlns="http://www.w3.org/2000/svg" font-family="Atkinson Hyperlegible, system-ui, sans-serif"><rect width="400" height="330" rx="14" fill="#FFF8E8"/><text x="14" y="28" fill="#14306E" font-size="14" font-weight="700">nodes counted left to right</text><defs><pattern id="hatchn" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#F3D9D6"/><path d="M0 0V8" stroke="#D7261E" stroke-width="3"/></pattern></defs><text x="14" y="74" fill="#14306E" font-size="13" font-weight="700">depth 1</text><rect x="84" y="56" width="8.64" height="20" rx="3" fill="#14306E" stroke="#14306E" stroke-width="1.4"/><text x="14" y="102" fill="#14306E" font-size="13" font-weight="700">depth 2</text><rect x="84" y="84" width="27.36" height="20" rx="3" fill="#1F4FB4" stroke="#14306E" stroke-width="1.4"/><text x="14" y="130" fill="#14306E" font-size="13" font-weight="700">depth 3</text><rect x="84" y="112" width="58.32" height="20" rx="3" fill="#3F6FD0" stroke="#14306E" stroke-width="1.4"/><text x="14" y="158" fill="#14306E" font-size="13" font-weight="700">depth 4</text><rect x="84" y="140" width="112.32" height="20" rx="3" fill="#6B92E0" stroke="#14306E" stroke-width="1.4"/><text x="14" y="186" fill="#14306E" font-size="13" font-weight="700">depth 5</text><rect x="84" y="168" width="180.72" height="20" rx="3" fill="#93AEEA" stroke="#14306E" stroke-width="1.4"/><text x="14" y="214" fill="#D7261E" font-size="13" font-weight="700">depth 6</text><rect x="84" y="196" width="299.52" height="20" rx="3" fill="url(#hatchn)" stroke="#D7261E" stroke-width="1.4"/><path d="M314.4 42 V224" stroke="#D7261E" stroke-width="3"/><text x="308.4" y="38" fill="#D7261E" font-size="13" font-weight="700" text-anchor="end">node budget</text><text x="320.4" y="38" fill="#D7261E" font-size="12">stop</text><rect x="40" y="248" width="320" height="52" rx="8" fill="#FFFFFF" stroke="#14306E" stroke-width="2"/><text x="200" y="270" fill="#14306E" font-size="14" font-weight="700" text-anchor="middle">Reply: best move of depth 5</text><text x="200" y="289" fill="#5A3E26" font-size="12" text-anchor="middle">the unfinished depth 6 is discarded</text><path d="M200 226 V242" stroke="#14306E" stroke-width="2"/><path d="M195 236 L200 244 L205 236" fill="#14306E"/><text x="14" y="322" fill="#2A1B0F" font-size="12.5">No clock: every device searches the same amount.</text></svg></div><figcaption>Iterative deepening under a node budget. Depths 1 to 5 finish inside the budget; depth 6 would cross it, so that iteration is thrown away and the move from depth 5 is played.</figcaption></figure>
+<p>The usual way to stop a chess search is a clock. The <a href="https://www.chessprogramming.org/Time_Management" rel="noopener">time management</a> page of the Chess Programming Wiki describes the clock-driven designs engines use against each other. They are right for a match with a time control, and the wrong tool for a game that runs on a tablet in one household and a desktop in the next.</p>
+<p>With a clock, the depth a search reaches depends on the device, on other tabs, and on whether the browser throttled the page a moment ago. The same level would be strong on a fast desktop and weak on an old phone, and a player who switched devices would meet a different opponent under the same name. With a node count, the amount of search is fixed by the level. A phone takes longer to reach the answer than a desktop, but it searches just as much, so level 4 means the same thing everywhere.</p>
+<p>A level therefore has two limits: a deepest iteration and a node budget. Every call to the search or the capture-only search counts as a node, and once the count passes the budget the search sets a flag and unwinds.</p>
+</section>
+<section id="board" aria-labelledby="board-h">
+<h2 id="board-h">How is the board represented?</h2>
+
+<p>The board is a 0x88 array. The <a href="https://www.chessprogramming.org/0x88" rel="noopener">0x88 representation</a> gives each square a number of rank times 16 plus file, so a1 is 0 and h8 is 119. The second nibble of every index is a gap that doubles as a guard: a move that steps off the board lands on a number with a bit set in <code>0x88</code>, and one bitwise test rejects it.</p>
+<p>Moves are plain integers, with the origin square in the low bits, the target above it, then promotion and flag bits:</p>
+<pre><code>// move = from | to &lt;&lt; 7 | promo &lt;&lt; 14 | flags &lt;&lt; 17
+const F_CAP = 1, F_EP = 2, F_CASTLE = 4, F_DOUBLE = 8;</code></pre>
+<p>Nothing is allocated in the hot loop. Making a move pushes one record of 13 integers onto a preallocated <code>Int32Array</code> undo stack, and unmaking pops it. A Zobrist hash is kept in two 32-bit halves, and the positional part of the evaluation is added and subtracted during make and unmake, so evaluating a position is a constant-time read instead of a scan of 64 squares. The generator produces pseudo-legal moves and a quick test removes those that leave the king attacked, a check that looks only along rays from the king through the square just vacated.</p>
+</section>
+<section id="search" aria-labelledby="search-h">
+<h2 id="search-h">What does the search do?</h2>
+
+<p>It is a textbook design, assembled from pages of the Chess Programming Wiki:</p>
+<ul>
+<li><strong>Negamax with alpha-beta pruning</strong>, searched with a null window after the first root move and re-searched only when a move beats the best score so far. See <a href="https://www.chessprogramming.org/Alpha-Beta" rel="noopener">alpha-beta</a>.</li>
+<li><strong>Iterative deepening.</strong> The search runs depth 1, then 2, and so on, and the best move of the last finished depth is always available. See <a href="https://www.chessprogramming.org/Iterative_Deepening" rel="noopener">iterative deepening</a>.</li>
+<li><strong>Quiescence.</strong> At the horizon the search keeps trying captures until the position is quiet, which avoids judging a position right after a queen takes a pawn that is defended. See <a href="https://www.chessprogramming.org/Quiescence_Search" rel="noopener">quiescence search</a>.</li>
+<li><strong>A transposition table</strong> of 2 to the power 17 entries in typed arrays, so about 2.3 MB. Instead of clearing it before every search, each entry carries a generation stamp and only counts for the search that wrote it. See <a href="https://www.chessprogramming.org/Transposition_Table" rel="noopener">transposition table</a>.</li>
+<li><strong>Move ordering</strong> by the table move, then captures ranked by <a href="https://www.chessprogramming.org/MVV-LVA" rel="noopener">most valuable victim, least valuable attacker</a>, then two <a href="https://www.chessprogramming.org/Killer_Heuristic" rel="noopener">killer moves</a> per ply.</li>
+<li><strong>Evaluation</strong> with Tomasz Michniewski's <a href="https://www.chessprogramming.org/Simplified_Evaluation_Function" rel="noopener">Simplified Evaluation Function</a>: material and piece-square tables, with the king's table blended from middlegame to endgame by game phase. A bishop-pair bonus and a "mop-up" term that herds a lone king toward the edge help the engine actually finish a won ending.</li>
+</ul>
+<p>The budget check sits at the top of both the main search and quiescence:</p>
+<pre><code>nodes++;
+if (nodes &gt; budget) { aborted = true; return 0; }
+
+// at the root, after each iteration:
+if (aborted) break;          // the unfinished iteration is thrown away
+bestMove = roots[bm];        // otherwise keep the deepest finished result</code></pre>
+<p>Because iterations are nested, a search that runs out of budget during depth 6 simply plays the move from depth 5. A forced mate found early ends the loop too, since a deeper search cannot change it.</p>
+</section>
+<section id="levels" aria-labelledby="levels-h">
+<h2 id="levels-h">How do the six levels differ?</h2>
+
+<p>A level is a row of five numbers.</p>
+<table>
+<caption>The six computer levels</caption>
+<thead><tr><th scope="col">Level</th><th scope="col">Deepest iteration</th><th scope="col">Node budget</th><th scope="col">Random bonus per move</th><th scope="col">Chance of a slip</th></tr></thead>
+<tbody>
+<tr><th scope="row">1</th><td>1</td><td>1,500</td><td>up to 1.5 pawns</td><td>30%</td></tr>
+<tr><th scope="row">2</th><td>2</td><td>4,000</td><td>up to 0.7 pawns</td><td>15%</td></tr>
+<tr><th scope="row">3</th><td>3</td><td>8,000</td><td>up to 0.35 pawns</td><td>7%</td></tr>
+<tr><th scope="row">4</th><td>4</td><td>40,000</td><td>up to 0.18 pawns</td><td>2%</td></tr>
+<tr><th scope="row">5</th><td>5</td><td>120,000</td><td>up to 0.08 pawns</td><td>none</td></tr>
+<tr><th scope="row">6</th><td>7</td><td>300,000</td><td>up to 0.03 pawns</td><td>none</td></tr>
+</tbody>
+</table>
+<p>Strength is only part of it. The low levels are weak on purpose, and in a human way. Each root move gets a random bonus before the best is chosen, so the computer does not repeat itself and sometimes prefers an inferior move. A slip is a deliberate mistake: a clearly worse move picked after a quick look at the captures that follow, such as leaving a piece hanging. The slip code refuses any move that allows mate in one, because a beginner who hangs a bishop is believable and one who walks into a one-move mate is not.</p>
+<p>All levels open the way a person would. A table of 40 common opening lines answers the first moves before any search happens. The Hint button uses its own level, depth 6 and 120,000 nodes with no random bonus, so a hint is the same careful search every time.</p>
+</section>
+<section id="worker" aria-labelledby="worker-h">
+<h2 id="worker-h">How does it stay off the main thread?</h2>
+
+<p>Thinking happens in a Web Worker, so the board keeps animating while the search runs. MDN's <a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Using_web_workers" rel="noopener">guide to Web Workers</a> covers the mechanics. The page hands the current game to the worker. The worker thinks and answers with one move in UCI notation such as <code>e2e4</code>.</p>
+<p>The page is written to survive losing the worker. If the worker cannot be created, or its <code>onerror</code> fires, the pending replies are answered with nothing and the page thinks for itself on the main thread after a 30 ms pause, long enough for the "Thinking" label to paint. Chess is slower that way, but never stuck.</p>
+</section>
+<section id="perft" aria-labelledby="perft-h">
+<h2 id="perft-h">How do we know the move generator is right?</h2>
+
+<p>With perft, the standard test for a move generator. Perft counts the leaf positions reachable in a given number of moves, and the <a href="https://www.chessprogramming.org/Perft_Results" rel="noopener">Perft Results</a> page lists the accepted numbers. From the starting position the count is 20 at depth 1, 8,902 at depth 3 and 197,281 at depth 4. Our tests run six standard positions, including the awkward ones full of castling, en passant and promotion, and compare against those published counts. One wrong move generated, or one right move missed, shows up as a different total.</p>
+<p>Perft proves the rules, not the playing strength. For the engine itself we run self-play as a sanity check: level 3 beat level 1 in six of six games, and level 5 beat level 3 in six of six. That is a check that the dial turns the right way, not a rating, and we do not publish a rating.</p>
+</section>
+<section id="limits" aria-labelledby="limits-h">
+<h2 id="limits-h">What are the limits?</h2>
+
+<p>On a busy development machine the search runs at roughly two million nodes per second in Node, so the 300,000-node budget of level 6 is a fraction of a second there. Phones are slower, and that is the point of counting nodes: they take longer and still search just as deep. The table memory is fixed at about 2.3 MB, which is why the engine does not grow with the length of a game.</p>
+<p>It is not Stockfish and does not try to be. The target is an opponent whose six levels feel different and that keeps the page responsive while it thinks. If you want to see the levels, pick a different one in the <a href="https://play5s.com/board-games/">board games on Play5s</a> and play ten moves.</p>
+</section>
+<aside class="sources" aria-labelledby="src-chess-engine-browser-tab-node-budget"><h2 id="src-chess-engine-browser-tab-node-budget">Sources</h2><ol><li><a href="https://www.chessprogramming.org/0x88" rel="noopener">Chess Programming Wiki, 0x88</a>. <span class="when">read 27 November 2026 (the wiki is currently a read-only recovery copy).</span></li><li><a href="https://www.chessprogramming.org/Alpha-Beta" rel="noopener">Chess Programming Wiki, Alpha-Beta</a>. <span class="when">read 27 November 2026.</span></li><li><a href="https://www.chessprogramming.org/Quiescence_Search" rel="noopener">Chess Programming Wiki, Quiescence Search</a>. <span class="when">read 27 November 2026.</span></li><li><a href="https://www.chessprogramming.org/Transposition_Table" rel="noopener">Chess Programming Wiki, Transposition Table</a>. <span class="when">read 27 November 2026.</span></li><li><a href="https://www.chessprogramming.org/Iterative_Deepening" rel="noopener">Chess Programming Wiki, Iterative Deepening</a>. <span class="when">read 27 November 2026.</span></li><li><a href="https://www.chessprogramming.org/MVV-LVA" rel="noopener">Chess Programming Wiki, MVV-LVA and Killer Heuristic</a>. <span class="when">read 27 November 2026.</span></li><li><a href="https://www.chessprogramming.org/Simplified_Evaluation_Function" rel="noopener">Chess Programming Wiki, Simplified Evaluation Function</a>. <span class="when">read 27 November 2026.</span></li><li><a href="https://www.chessprogramming.org/Perft_Results" rel="noopener">Chess Programming Wiki, Perft Results</a>. <span class="when">read 27 November 2026.</span></li><li><a href="https://www.chessprogramming.org/Time_Management" rel="noopener">Chess Programming Wiki, Time Management</a>. <span class="when">read 27 November 2026.</span></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Using_web_workers" rel="noopener">MDN, Using Web Workers</a>. <span class="when">last modified 27 August 2026.</span></li></ol></aside>
+<nav class="pager" aria-label="More notes">
+<a class="prev" href="/notes/game-sound-without-audio-files/" rel="prev"><span>Previous note</span>Sound without files</a>
+<a class="next" href="/notes/one-game-page-eleven-languages/" rel="next"><span>Next note</span>One page, 11 languages</a>
+</nav>
+</article></div>
+</main>
+<footer class="foot"><div class="foot-in">
+<p>Developer notes and release log for Play5s, written by the Play5s developers. Updated <time datetime="2026-11-27">27 November 2026</time>.</p>
+<p>&copy; Play5s. All rights reserved.</p>
+</div></footer>
+</body>
+</html>

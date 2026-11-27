@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Browser Game Sound Without Audio Files: Web Audio Recipes</title>
+<meta name="description" content="How Play5s makes every card game effect with the Web Audio API and draws each table from CSS variables and tiny inline SVG, with no sample or image files.">
+<link rel="canonical" href="https://play5s-games.github.io/notes/game-sound-without-audio-files/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#14306E">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Play5s Developer Notes">
+<meta property="og:title" content="Browser Game Sound Without Audio Files: Web Audio Recipes">
+<meta property="og:description" content="How Play5s makes every card game effect with the Web Audio API and draws each table from CSS variables and tiny inline SVG, with no sample or image files.">
+<meta property="og:url" content="https://play5s-games.github.io/notes/game-sound-without-audio-files/">
+<meta property="og:image" content="https://play5s-games.github.io/og/game-sound-without-audio-files.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Browser Game Sound Without Audio Files: Web Audio Recipes: Play5s developer pages">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Browser Game Sound Without Audio Files: Web Audio Recipes">
+<meta name="twitter:description" content="How Play5s makes every card game effect with the Web Audio API and draws each table from CSS variables and tiny inline SVG, with no sample or image files.">
+<meta name="twitter:image" content="https://play5s-games.github.io/og/game-sound-without-audio-files.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/atkinson-hyperlegible-400-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/bungee-400-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.f887b71e.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://play5s.com/#organization","name":"Play5s","url":"https://play5s.com/","logo":{"@type":"ImageObject","url":"https://play5s.com/brand/icon-512.png","width":512,"height":512}},{"@type":"WebSite","@id":"https://play5s-games.github.io/#website","url":"https://play5s-games.github.io/","name":"Play5s Developer Notes","inLanguage":"en","publisher":{"@id":"https://play5s.com/#organization"},"about":{"@id":"https://play5s.com/#website"}},{"@type":"TechArticle","@id":"https://play5s-games.github.io/notes/game-sound-without-audio-files/#article","headline":"Browser Game Sound Without Audio Files: Web Audio Recipes","name":"Browser Game Sound Without Audio Files: Web Audio Recipes","description":"How Play5s makes every card game effect with the Web Audio API and draws each table from CSS variables and tiny inline SVG, with no sample or image files.","url":"https://play5s-games.github.io/notes/game-sound-without-audio-files/","mainEntityOfPage":"https://play5s-games.github.io/notes/game-sound-without-audio-files/","inLanguage":"en","datePublished":"2026-11-27","dateModified":"2026-11-27","author":{"@id":"https://play5s.com/#organization"},"publisher":{"@id":"https://play5s.com/#organization"},"isPartOf":{"@id":"https://play5s-games.github.io/#website"},"image":"https://play5s-games.github.io/og/game-sound-without-audio-files.png","articleSection":["Why generate effects instead of shipping files?","What are the two building blocks?","What does a card sound like in code?","When can the browser play sound?","How do you stop fast play from turning into noise?","How is the table drawn without image files?","What did the approach cost?"],"wordCount":1229},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://play5s-games.github.io/"},{"@type":"ListItem","position":2,"name":"Developer notes","item":"https://play5s-games.github.io/notes/"},{"@type":"ListItem","position":3,"name":"Sound without files","item":"https://play5s-games.github.io/notes/game-sound-without-audio-files/"}]}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="mast"><div class="mast-in">
+<a class="brand" href="/"><img src="/icon.svg" width="40" height="40" alt=""><span class="brand-name">Play5s<small>Developer notes</small></span></a>
+<nav aria-label="Site"><a href="/releases/">Release log</a><a href="/notes/" aria-current="page">Developer notes</a></nav>
+</div></header>
+<main id="main" tabindex="-1">
+<div class="sheet"><article class="doc">
+<nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">Home</a></li><li><a href="/notes/">Developer notes</a></li><li><span aria-current="page">Sound without files</span></li></ol></nav>
+<header>
+<h1>Browser Game Sound Without Audio Files: Web Audio Recipes</h1>
+<p class="lede"><strong>Every Play5s card game effect is generated in the browser with the Web Audio API: a tone with an envelope, a burst of filtered noise and a limiter, and no sample file is downloaded or licensed.</strong> The audio context waits for the player's first tap or key, repeats get quieter instead of stacking, and the table colours and patterns come from CSS variables and small inline SVG, also without image files.</p>
+<p class="scope">This note covers the shared sound module and table backgrounds of the Play5s card games.</p>
+<p class="byline">By the Play5s developers. Published <time datetime="2026-11-27">27 November 2026</time>. 6 minute read.</p>
+</header>
+<section id="why" aria-labelledby="why-h">
+<h2 id="why-h">Why generate effects instead of shipping files?</h2>
+<figure class="fig"><div class="fig-wide"><svg viewBox="0 0 760 300" role="img" aria-label="Signal chain diagram: oscillator or noise buffer through filter and gain envelope into a master gain and a compressor, with a small plot of a tone envelope" xmlns="http://www.w3.org/2000/svg" font-family="Atkinson Hyperlegible, system-ui, sans-serif"><rect width="760" height="300" rx="14" fill="#FFF8E8"/><rect x="18" y="20" width="128" height="50" rx="8" fill="#FFFFFF" stroke="#14306E" stroke-width="2"/><text x="82" y="42" fill="#14306E" font-size="15" font-weight="700" text-anchor="middle">Oscillator</text><text x="82" y="60" fill="#5A3E26" font-size="13" font-weight="400" text-anchor="middle">sine or triangle</text><rect x="18" y="100" width="128" height="50" rx="8" fill="#FFFFFF" stroke="#14306E" stroke-width="2"/><text x="82" y="122" fill="#14306E" font-size="15" font-weight="700" text-anchor="middle">Noise buffer</text><text x="82" y="140" fill="#5A3E26" font-size="13" font-weight="400" text-anchor="middle">0.5 s, random start</text><rect x="176" y="100" width="118" height="50" rx="8" fill="#FFFFFF" stroke="#14306E" stroke-width="2"/><text x="235" y="122" fill="#14306E" font-size="15" font-weight="700" text-anchor="middle">Band-pass</text><text x="235" y="140" fill="#5A3E26" font-size="13" font-weight="400" text-anchor="middle">filter</text><path d="M146 45 H300 V70 H312" stroke="#14306E" stroke-width="2" fill="none"/><path d="M304 65 L312 70 L304 75" fill="#14306E"/><text x="190" y="38" fill="#5A3E26" font-size="13">tone path</text><path d="M146 125 H176" stroke="#14306E" stroke-width="2" fill="none"/><path d="M168 120 L176 125 L168 130" fill="#14306E"/><path d="M294 125 H300 V100 H312" stroke="#14306E" stroke-width="2" fill="none"/><path d="M304 95 L312 100 L304 105" fill="#14306E"/><text x="190" y="172" fill="#5A3E26" font-size="13">noise path</text><rect x="312" y="55" width="118" height="62" rx="8" fill="#FFFFFF" stroke="#14306E" stroke-width="2"/><text x="371" y="77" fill="#14306E" font-size="15" font-weight="700" text-anchor="middle">Gain envelope</text><text x="371" y="95" fill="#5A3E26" font-size="13" font-weight="400" text-anchor="middle">4 ms attack</text><path d="M430 86 H442" stroke="#14306E" stroke-width="2"/><path d="M440 81 L448 86 L440 91" fill="#14306E"/><rect x="448" y="58" width="96" height="56" rx="8" fill="#FFFFFF" stroke="#14306E" stroke-width="2"/><text x="496" y="80" fill="#14306E" font-size="15" font-weight="700" text-anchor="middle">Repeat gain</text><text x="496" y="98" fill="#5A3E26" font-size="13" font-weight="400" text-anchor="middle">x 0.82 each</text><path d="M544 86 H556" stroke="#14306E" stroke-width="2"/><path d="M554 81 L562 86 L554 91" fill="#14306E"/><rect x="562" y="30" width="90" height="44" rx="8" fill="#FFFFFF" stroke="#14306E" stroke-width="2"/><text x="607" y="52" fill="#14306E" font-size="15" font-weight="700" text-anchor="middle">Master</text><text x="607" y="70" fill="#5A3E26" font-size="13" font-weight="400" text-anchor="middle">0.5</text><rect x="562" y="98" width="90" height="44" rx="8" fill="#FFFFFF" stroke="#14306E" stroke-width="2"/><text x="607" y="120" fill="#14306E" font-size="15" font-weight="700" text-anchor="middle">Limiter</text><text x="607" y="138" fill="#5A3E26" font-size="13" font-weight="400" text-anchor="middle">6 : 1</text><path d="M607 74 V98" stroke="#14306E" stroke-width="2"/><path d="M652 120 H684" stroke="#14306E" stroke-width="2"/><path d="M682 115 L690 120 L682 125" fill="#14306E"/><text x="698" y="124" fill="#14306E" font-size="14" font-weight="700">out</text><path d="M40 262 H340" stroke="#2A1B0F" stroke-width="1.5"/><path d="M40 184 V262" stroke="#2A1B0F" stroke-width="1.5"/><path d="M40 262 L54 192 C110 232.6, 190 255, 340 262" fill="none" stroke="#D7261E" stroke-width="3"/><text x="62" y="188" fill="#2A1B0F" font-size="13">peak</text><text x="200" y="240" fill="#2A1B0F" font-size="13">exponential decay to 0.0001</text><text x="40" y="278" fill="#5A3E26" font-size="13">time (starts at 0.0001, never 0)</text><path d="M410 262 H710" stroke="#2A1B0F" stroke-width="1.5"/><path d="M410 184 V262" stroke="#2A1B0F" stroke-width="1.5"/><path d="M410 250 C530 246, 610 222, 710 192" fill="none" stroke="#1F4FB4" stroke-width="3"/><text x="416" y="198" fill="#2A1B0F" font-size="13">filter frequency: 900 to 2600 Hz</text><text x="410" y="278" fill="#5A3E26" font-size="13">the "lift" swish: 90 ms of noise</text></svg></div><div class="fig-narrow"><svg viewBox="0 0 400 500" role="img" aria-label="Signal chain diagram: oscillator or noise buffer through filter and gain envelope into a master gain and a compressor, with a small plot of a tone envelope" xmlns="http://www.w3.org/2000/svg" font-family="Atkinson Hyperlegible, system-ui, sans-serif"><rect width="400" height="520" rx="14" fill="#FFF8E8"/><rect x="16" y="14" width="170" height="50" rx="8" fill="#FFFFFF" stroke="#14306E" stroke-width="2"/><text x="101" y="36" fill="#14306E" font-size="14" font-weight="700" text-anchor="middle">Noise buffer</text><text x="101" y="54" fill="#5A3E26" font-size="12" text-anchor="middle">0.5 s, random start</text><rect x="214" y="14" width="170" height="50" rx="8" fill="#FFFFFF" stroke="#14306E" stroke-width="2"/><text x="299" y="36" fill="#14306E" font-size="14" font-weight="700" text-anchor="middle">Band-pass</text><text x="299" y="54" fill="#5A3E26" font-size="12" text-anchor="middle">filter</text><path d="M186 39 H214" stroke="#14306E" stroke-width="2"/><rect x="16" y="84" width="170" height="50" rx="8" fill="#FFFFFF" stroke="#14306E" stroke-width="2"/><text x="101" y="106" fill="#14306E" font-size="14" font-weight="700" text-anchor="middle">Oscillator</text><text x="101" y="124" fill="#5A3E26" font-size="12" text-anchor="middle">sine or triangle</text><rect x="110" y="166" width="180" height="50" rx="8" fill="#FFFFFF" stroke="#14306E" stroke-width="2"/><text x="200" y="188" fill="#14306E" font-size="14" font-weight="700" text-anchor="middle">Gain envelope</text><text x="200" y="206" fill="#5A3E26" font-size="12" text-anchor="middle">4 ms attack, decay</text><path d="M101 134 V150 H150 V166" stroke="#14306E" stroke-width="2" fill="none"/><path d="M299 64 V150 H250 V166" stroke="#14306E" stroke-width="2" fill="none"/><rect x="110" y="244" width="180" height="50" rx="8" fill="#FFFFFF" stroke="#14306E" stroke-width="2"/><text x="200" y="266" fill="#14306E" font-size="14" font-weight="700" text-anchor="middle">Repeat gain</text><text x="200" y="284" fill="#5A3E26" font-size="12" text-anchor="middle">x 0.82 each</text><path d="M200 216 V238" stroke="#14306E" stroke-width="2"/><path d="M195 236 L200 244 L205 236" fill="#14306E"/><rect x="30" y="322" width="150" height="44" rx="8" fill="#FFFFFF" stroke="#14306E" stroke-width="2"/><text x="105" y="344" fill="#14306E" font-size="14" font-weight="700" text-anchor="middle">Master</text><text x="105" y="362" fill="#5A3E26" font-size="12" text-anchor="middle">0.5</text><rect x="220" y="322" width="150" height="44" rx="8" fill="#FFFFFF" stroke="#14306E" stroke-width="2"/><text x="295" y="344" fill="#14306E" font-size="14" font-weight="700" text-anchor="middle">Limiter</text><text x="295" y="362" fill="#5A3E26" font-size="12" text-anchor="middle">6 : 1</text><path d="M200 294 V308 H105 V322" stroke="#14306E" stroke-width="2" fill="none"/><path d="M180 344 H220" stroke="#14306E" stroke-width="2"/><text x="200" y="392" fill="#14306E" font-size="14" font-weight="700" text-anchor="middle">out</text><path d="M295 366 V374 H200 V380" stroke="#14306E" stroke-width="2" fill="none"/><path d="M20 478 H190" stroke="#2A1B0F" stroke-width="1.5"/><path d="M20 416 V478" stroke="#2A1B0F" stroke-width="1.5"/><path d="M20 478 L30 424 C60 448, 100 470, 190 478" fill="none" stroke="#D7261E" stroke-width="2.6"/><text x="34" y="422" fill="#2A1B0F" font-size="12">peak</text><text x="20" y="494" fill="#5A3E26" font-size="12">tone: fast attack, decay</text><path d="M215 478 H385" stroke="#2A1B0F" stroke-width="1.5"/><path d="M215 416 V478" stroke="#2A1B0F" stroke-width="1.5"/><path d="M215 470 C270 468, 330 452, 385 422" fill="none" stroke="#1F4FB4" stroke-width="2.6"/><text x="220" y="416" fill="#2A1B0F" font-size="12">900 to 2600 Hz</text><text x="215" y="494" fill="#5A3E26" font-size="12">noise: filter sweep</text></svg></div><figcaption>The path every effect takes. A tone or a burst of filtered noise gets its own envelope, then shares one master gain and one compressor.</figcaption></figure>
+<p>A sound file is bytes to download, a licence to track and a decode step before the first play. A card game needs eleven small sounds, each a fraction of a second long, and a recipe for one is a few lines of code. Each effect here lasts under 400 milliseconds, except the win fanfare at about 1.2 seconds.</p>
+<p>The one real audio file is an optional music loop under a CC0 public domain dedication. It is fetched only the first time a player switches music on, and music is off until then. Effects are on by default and the choice is remembered in the browser.</p>
+</section>
+<section id="blocks" aria-labelledby="blocks-h">
+<h2 id="blocks-h">What are the two building blocks?</h2>
+
+<p>Almost everything is built from a tone and a burst of noise.</p>
+<p>A <strong>tone</strong> is an oscillator, a sine, triangle or square wave, run through a gain node that shapes its loudness. MDN's <a href="https://developer.mozilla.org/en-US/docs/Web/API/OscillatorNode" rel="noopener">OscillatorNode</a> page lists the waveforms. The envelope is a quick attack and an exponential decay. An exponential ramp cannot start from zero, so the gain starts at 0.0001, a detail that cost us a silent effect once.</p>
+<p>A <strong>noise burst</strong> makes the paper sounds. The Web Audio API has no noise generator, so the module fills a half-second mono buffer with random samples once, as MDN's <a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API/Advanced_techniques" rel="noopener">advanced techniques</a> guide shows, and plays slices of it through a band-pass filter. Each play starts at a random offset inside the buffer, so two flips in a row never sound identical.</p>
+<pre><code>tone(freq, t, dur, { type = 'sine', gain = 0.15, to, attack = 0.004 }) {
+  const osc = ctx.createOscillator(), g = ctx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, t);
+  if (to) osc.frequency.exponentialRampToValueAtTime(to, t + dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(gain, t + attack);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  osc.connect(g).connect(out);
+  osc.start(t); osc.stop(t + dur + 0.02);
+}
+
+noise(t, dur, { freq = 1500, to, q = 1, gain = 0.3 }) {
+  // noiseBuf: 0.5 s of Math.random() * 2 - 1, built on first use
+  const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+  src.buffer = noiseBuf;
+  f.type = 'bandpass'; f.frequency.setValueAtTime(freq, t); f.Q.value = q;
+  if (to) f.frequency.exponentialRampToValueAtTime(to, t + dur);
+  /* same gain envelope as tone() */
+  src.connect(f).connect(g).connect(out);
+  src.start(t, Math.random() * 0.4); src.stop(t + dur + 0.02);
+}</code></pre>
+</section>
+<section id="recipes" aria-labelledby="recipes-h">
+<h2 id="recipes-h">What does a card sound like in code?</h2>
+
+<p>An effect is one function that schedules a few nodes from a start time. Eleven names are shared by every card game (flip, place, lift, bad, deal, found, run, undo, hint, stuck, win), and a game may add one or two of its own or replace a shared one, as Golf does for its win.</p>
+<table>
+<caption>Five of the shared recipes</caption>
+<thead><tr><th scope="col">Name</th><th scope="col">Heard when</th><th scope="col">Built from</th></tr></thead>
+<tbody>
+<tr><th scope="row">flip</th><td>A face-down card turns up</td><td>50 ms of noise around 3.2 kHz plus a 30 ms triangle at 1.4 kHz</td></tr>
+<tr><th scope="row">place</th><td>A card is laid down</td><td>70 ms of noise around 1.3 kHz plus a sine sliding from 170 to 120 Hz</td></tr>
+<tr><th scope="row">bad</th><td>A move is not allowed</td><td>Two falling triangle tones, a dull double knock and never a buzzer</td></tr>
+<tr><th scope="row">found</th><td>A card reaches its home pile</td><td>A small bell: 988 Hz with a quiet octave above it, and a click of noise</td></tr>
+<tr><th scope="row">win</th><td>A game is won</td><td>C, E and G in turn, then a held C chord, about 1.2 seconds</td></tr>
+</tbody>
+</table>
+<p>Games call <code>sfx('place')</code> from the moment the player does something and nowhere else. Loading a saved game, resizing the window or redrawing the table never play a sound.</p>
+</section>
+<section id="autoplay" aria-labelledby="autoplay-h">
+<h2 id="autoplay-h">When can the browser play sound?</h2>
+
+<p>Not at page load. MDN's <a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API/Best_practices" rel="noopener">Web Audio best practices</a> sum up the autoplay policy as: create or resume the context from inside a user gesture. The module takes that literally. It registers capturing listeners for the first <code>pointerdown</code> and <code>keydown</code> on the document, and only then creates the <code>AudioContext</code> and calls <code>resume()</code> inside the same handler. iOS keeps a context silent unless it is resumed inside the gesture.</p>
+<p>Until that first tap or key, <code>sfx()</code> returns false and does nothing, which also covers a game that mounts while the tab is in the background. When the tab is hidden the module stops the music, suspends the context, and resumes both when the tab returns, using the <a href="https://developer.mozilla.org/en-US/docs/Web/API/Page_Visibility_API" rel="noopener">Page Visibility API</a>. The <a href="https://developer.mozilla.org/en-US/docs/Web/Media/Guides/Autoplay" rel="noopener">autoplay guide</a> explains why browsers hold a context back until the player has acted.</p>
+</section>
+<section id="limiter" aria-labelledby="limiter-h">
+<h2 id="limiter-h">How do you stop fast play from turning into noise?</h2>
+
+<p>Autoplay, Finish and a fast keyboard can ask for dozens of effects a second. Four small rules keep that civil:</p>
+<ul>
+<li><strong>One shared limiter.</strong> Every effect goes through a master gain of 0.5 and a <a href="https://developer.mozilla.org/en-US/docs/Web/API/DynamicsCompressorNode" rel="noopener">DynamicsCompressorNode</a> set to a threshold of minus 18 dB, a 12 dB knee, a 6:1 ratio, 3 ms attack and 150 ms release.</li>
+<li><strong>Six voices at most.</strong> If six effects are still sounding, the newest request is dropped.</li>
+<li><strong>The same effect cuts itself.</strong> A new <code>place</code> fades the previous <code>place</code> out with a 12 ms time constant, and the old voice stops counting against the six.</li>
+<li><strong>Repeats get quieter.</strong> An effect repeated within 260 ms plays at 0.82 times the previous level, with a floor of 0.3, and after five quick repeats only every other one sounds.</li>
+</ul>
+<p>The unit test hands the module a fake browser, with storage, document, audio context, fetch and clock all injected, so these rules run in plain Node without a speaker.</p>
+</section>
+<section id="felt" aria-labelledby="felt-h">
+<h2 id="felt-h">How is the table drawn without image files?</h2>
+
+<p>The same idea applies to the table. Every card game puts its look into variables on the game root: <code>--felt</code>, <code>--felt-2</code> and <code>--felt-3</code> are the centre, middle and edge of an elliptical light falloff, <code>--felt-pattern</code> is one decorative layer or none, <code>--felt-edge</code> is the frame behind the table, and <code>--slot-*</code> style the empty places where cards can go. A game sets its values once for the light theme and once for the dark one, in its own stylesheet, so one game's colours cannot leak into another's.</p>
+<table>
+<caption>Four table palettes, light theme (centre, middle, edge)</caption>
+<thead><tr><th scope="col">Game</th><th scope="col">Colours</th><th scope="col">Motif</th></tr></thead>
+<tbody>
+<tr><th scope="row">Klondike</th><td>#1F7D4E, #17613D, #0F442A</td><td>Fibre grain, a faint pick and pan in a corner</td></tr>
+<tr><th scope="row">Spider</th><td>#4B2F7A, #36205C, #1E1238</td><td>A web from the top corner and a small spider</td></tr>
+<tr><th scope="row">Scorpion</th><td>#DDB66A, #C79D4E, #9C7634</td><td>Low dunes and scorpion tracks</td></tr>
+<tr><th scope="row">Pyramid</th><td>#B9754A, #9A5C36, #6E3F22</td><td>Rows of stone blocks and a distant pyramid</td></tr>
+</tbody>
+</table>
+<p>Each motif is one inline SVG under about 2 KB, set as a data URI. In a data URI the SVG uses single quotes and writes <code>#</code> as <code>%23</code>. The Klondike grain is an SVG <code>feTurbulence</code> filter, and the pick and pan are two paths. The rules we follow are simple: one motif with a clear theme per table, placed in a corner or on the edge and never under the main cards, low contrast, a fainter version for the dark theme, and nothing that could be mistaken for a card or an empty place. The light falloff itself is a plain <a href="https://developer.mozilla.org/en-US/docs/Web/CSS/gradient/radial-gradient" rel="noopener">radial gradient</a>.</p>
+</section>
+<section id="cost" aria-labelledby="cost-h">
+<h2 id="cost-h">What did the approach cost?</h2>
+
+<p>Audio bytes: none. Table art: a few hundred bytes to 2 KB per game. The costs are elsewhere. Synthesised effects sound like toys, which is why they are short and soft by design. Changing a table's colours means retaking the article screenshots so the page does not describe a green table beside a purple one. And every call site has to resist the urge to play a sound when the game merely redraws.</p>
+<p>The reward is that adding a game costs four small jobs: call <code>sfx()</code> at the right events, place the settings button, declare two palettes, and retake the screenshots. You can hear the result in any game on <a href="https://play5s.com/">Play5s</a>.</p>
+</section>
+<aside class="sources" aria-labelledby="src-game-sound-without-audio-files"><h2 id="src-game-sound-without-audio-files">Sources</h2><ol><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API/Advanced_techniques" rel="noopener">MDN, Web Audio API advanced techniques</a>. <span class="when">last modified 27 October 2026.</span></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API/Best_practices" rel="noopener">MDN, Web Audio API best practices</a>. <span class="when">last modified 27 August 2026.</span></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/Media/Guides/Autoplay" rel="noopener">MDN, Autoplay guide for media and Web Audio APIs</a>. <span class="when">last modified 10 September 2026.</span></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/OscillatorNode" rel="noopener">MDN, OscillatorNode</a>. <span class="when">last modified 28 September 2026.</span></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/AudioParam/exponentialRampToValueAtTime" rel="noopener">MDN, AudioParam.exponentialRampToValueAtTime()</a>. <span class="when">last modified 26 July 2024.</span></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/DynamicsCompressorNode" rel="noopener">MDN, DynamicsCompressorNode</a>. <span class="when">last modified 17 May 2026.</span></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/BiquadFilterNode" rel="noopener">MDN, BiquadFilterNode</a>. <span class="when">last modified 23 June 2025.</span></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Page_Visibility_API" rel="noopener">MDN, Page Visibility API</a>. <span class="when">last modified 30 December 2025.</span></li><li><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/gradient/radial-gradient" rel="noopener">MDN, radial-gradient()</a>. <span class="when">last modified 19 November 2026.</span></li></ol></aside>
+<nav class="pager" aria-label="More notes">
+<a class="prev" href="/notes/playing-cards-readable-small-screens/" rel="prev"><span>Previous note</span>Cards at 31 pixels</a>
+<a class="next" href="/notes/chess-engine-browser-tab-node-budget/" rel="next"><span>Next note</span>A chess engine in a tab</a>
+</nav>
+</article></div>
+</main>
+<footer class="foot"><div class="foot-in">
+<p>Developer notes and release log for Play5s, written by the Play5s developers. Updated <time datetime="2026-11-27">27 November 2026</time>.</p>
+<p>&copy; Play5s. All rights reserved.</p>
+</div></footer>
+</body>
+</html>
