@@ -37,6 +37,7 @@ export const RELEASES = {
       items: [
         `Play5s now has its own main address, and ${A('/', 'the main site')} serves every game, language and category page.`,
         'The www address redirects to the main one, so old links keep working.',
+        'Links to outside sources in the game articles, such as Wikipedia, now open in a new tab with a small box-and-arrow mark, so a game in progress stays where it is. Screen readers announce the new tab in the language of the page.',
       ],
     },
     {
