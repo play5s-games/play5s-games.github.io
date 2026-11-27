@@ -57,7 +57,7 @@
 <p>Almost everything is built from a tone and a burst of noise.</p>
 <p>A <strong>tone</strong> is an oscillator, a sine, triangle or square wave, run through a gain node that shapes its loudness. MDN's <a href="https://developer.mozilla.org/en-US/docs/Web/API/OscillatorNode" rel="noopener">OscillatorNode</a> page lists the waveforms. The envelope is a quick attack and an exponential decay. An exponential ramp cannot start from zero, so the gain starts at 0.0001, a detail that cost us a silent effect once.</p>
 <p>A <strong>noise burst</strong> makes the paper sounds. The Web Audio API has no noise generator, so the module fills a half-second mono buffer with random samples once, as MDN's <a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API/Advanced_techniques" rel="noopener">advanced techniques</a> guide shows, and plays slices of it through a band-pass filter. Each play starts at a random offset inside the buffer, so two flips in a row never sound identical.</p>
-<pre><code>tone(freq, t, dur, { type = 'sine', gain = 0.15, to, attack = 0.004 }) {
+<pre tabindex="0"><code>tone(freq, t, dur, { type = 'sine', gain = 0.15, to, attack = 0.004 }) {
   const osc = ctx.createOscillator(), g = ctx.createGain();
   osc.type = type;
   osc.frequency.setValueAtTime(freq, t);

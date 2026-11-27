@@ -21,7 +21,7 @@ export const MORE_NOTES = [
     figureAlt: 'Flow chart of a card press: pointerdown and pointer capture, then a check for 6 pixels of movement that splits into a tap and a drag, the drag ending in a nearest-slot drop that either lands or slides back',
     caption: 'One press, two outcomes. Under 6 pixels of travel the press is a tap and the card goes to its best place. Past it, the card follows the pointer and the release picks the nearest legal slot or sends the card home.',
     lede: `<strong>Play5s moves a solitaire card with Pointer Events: one set of handlers serves a finger, a pen and a mouse, and a press that travels less than 6 pixels counts as a tap, not a drag.</strong> The pressed card keeps the pointer through capture, follows it with a CSS transform, and on release lands in the nearest column or foundation within 1.3 card widths when the move is legal. Otherwise it slides back. A keyboard path built on the same rules covers players who cannot drag.`,
-    scope: 'This note follows the Klondike table. On 27 November 2026, 41 game scripts in the Play5s code register pointer handlers, and several of them use the same pattern.',
+    scope: 'This note follows the Klondike table; most Play5s card tables use the same pattern.',
     sections: [
       {
         id: 'one-api', h2: 'Why use Pointer Events instead of touch and mouse handlers?',
@@ -38,13 +38,13 @@ ${code(`board.addEventListener('pointerdown', (e) => {
   drag = { w, cards, x0: e.clientX, y0: e.clientY, moved: false, el, base: cards.map(posOf) };
   el.setPointerCapture(e.pointerId);
 });`)}
-<p>That is <code>src/games/klondike/ui.ts</code>, lines 452 to 461. Nothing is stored on the card elements except the position they already have.</p>`,
+<p>Nothing is stored on the card elements except the position they already have.</p>`,
       },
       {
         id: 'capture', h2: 'What do pointer capture and touch-action do on a phone?',
         html: `
 <p>The last line of the handler is the one that makes touch play work. ${ext('https://developer.mozilla.org/en-US/docs/Web/API/Element/setPointerCapture', '<code>setPointerCapture</code>')} routes every later event of that pointer to the element that called it, even after the finger leaves the element's box. A card follows the finger one frame late, so a quick flick would otherwise end with the finger over a neighbour, and the release would arrive at the wrong target.</p>
-<p>Capture does not stop the browser from scrolling the page, and a scroll takes the pointer away. The cards that can move therefore carry one CSS rule, in <code>src/styles/global.css</code> line 780:</p>
+<p>Capture does not stop the browser from scrolling the page, and a scroll takes the pointer away. The cards that can move therefore carry one CSS rule:</p>
 ${code(`.kl-card.is-up[role="button"] { cursor: grab; touch-action: none; }`)}
 <p>MDN's ${ext('https://developer.mozilla.org/en-US/docs/Web/CSS/touch-action', '<code>touch-action</code>')} page explains that the property tells the browser which touch gestures it may handle itself. With <code>none</code>, a press on a movable card never starts a pan or a zoom, so the page does not scroll under the player's thumb. The felt and the face-down cards keep the default, so a swipe that starts there still scrolls the page on a short phone. The board also sets <code>user-select: none</code> and a transparent tap highlight, so a long press neither selects text nor flashes a grey box.</p>
 <p>If the browser takes the gesture anyway, as it can for a system swipe, it fires ${ext('https://developer.mozilla.org/en-US/docs/Web/API/Element/pointercancel_event', '<code>pointercancel</code>')}. The handler drops the drag state and calls <code>render()</code>, which lays every card out again from the game state. No half-moved transform survives, because the layout never trusted it.</p>`,
@@ -79,14 +79,14 @@ const consider = (d, cx, cy) => {
 };
 return bestD < L.cw * 1.3 ? best : null;`)}
 <p>The nearest candidate wins, and only if it is closer than 1.3 card widths. Then the engine's <code>canDrop</code> has the last word. A foundation takes a single card of its own suit with the next rank. A column takes a card of the opposite colour with a rank one lower, and an empty column takes only a king. If the move is legal, <code>move()</code> returns the new state and the game commits it. If not, <code>render()</code> sends the card home.</p>
-<p>One detail is about manners. A drop on bare felt, with no candidate in range, is silent. A drop on a column that refuses the card plays the soft refusal sound from the sound note. Letting go in the wrong place is a normal part of a drag, and the game only complains when the player aimed at something.</p>`,
+<p>A drop on bare felt, with no candidate in range, is silent. A drop on a column that refuses the card plays the soft refusal sound from the sound note. Letting go in the wrong place is a normal part of a drag, and the game only complains when the player aimed at something.</p>`,
       },
       {
         id: 'keys', h2: 'What does a player without a pointer do?',
         html: `
 <p>The same engine rules drive a keyboard path, so it never disagrees with the mouse. Enter or Space on a face-up card picks it up with the run below it and sets <code>aria-pressed</code>. The arrow keys then step through <code>validTargets</code>, the list of every foundation and column where <code>canDrop</code> is true, skipping the card's own column and a king that already sits at the base of a column. Each target is highlighted in turn, and a live region reads out where the card would go, in a line that ends "Enter to confirm". Enter puts the card down, Escape cancels, and a second Enter without choosing a place sends the card to its best place, just as a tap does.</p>
 <p>A pick-up that has no legal target does not fail silently: the card shakes and the message says that card cannot move anywhere. MDN's guide to ${ext('https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Guides/Live_regions', 'ARIA live regions')} covers the mechanism that lets a screen reader announce those lines without moving focus. A capture-phase <code>pointerdown</code> on the board clears any keyboard selection, so a player who switches to the mouse mid-move never ends up with two cards picked up.</p>
-<p>The keys themselves are listed in ${G('keyboard-shortcuts', "the guide's page on keyboard shortcuts")}. If you want to see all of this on a real table, the solitaire games at ${A('/solitaire/', 'play5s.com/solitaire/')} share it. Try a drag that ends on bare felt, then one that ends a little too far from any column, and watch the difference in sound.</p>`,
+<p>The keys themselves are listed in ${G('keyboard-shortcuts', "the guide's page on keyboard shortcuts")}. The quickest place to feel all of this is any of the ${A('/solitaire/', 'ten solitaire tables')} open on 27 November 2026: try a drag that ends on bare felt, then one that ends a little too far from any column, and listen for the difference.</p>`,
       },
     ],
     sources: [
@@ -97,7 +97,7 @@ return bestD < L.cw * 1.3 ? best : null;`)}
       ['MDN, ARIA live regions', 'https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Guides/Live_regions', 'last modified 11 September 2026'],
       ['W3C, Understanding SC 2.5.2 Pointer Cancellation', 'https://www.w3.org/WAI/WCAG22/Understanding/pointer-cancellation.html', 'updated 4 October 2026'],
       ['W3C, Understanding SC 2.5.7 Dragging Movements', 'https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html', 'updated 10 August 2026'],
-      ['Play5s source: klondike/ui.ts lines 449 to 580 and styles/global.css lines 770 to 780', null, 'read 27 November 2026'],
+      ['Play5s game code (not public)', null, 'read 27 November 2026'],
     ],
   },
 
@@ -118,14 +118,14 @@ return bestD < L.cw * 1.3 ? best : null;`)}
       {
         id: 'ladder', h2: 'What does a tap try first?',
         html: `
-<p>When a press ends without travelling, as ${N('drag-and-drop-cards-pointer-events', 'the note on dragging')} describes, the game calls <code>autoDest</code> with the card's position. In Klondike the function, <code>src/games/klondike/engine.ts</code> lines 180 to 196, asks two questions in order.</p>
+<p>When a press ends without travelling, as ${N('drag-and-drop-cards-pointer-events', 'the note on dragging')} describes, the game calls <code>autoDest</code> with the card's position. In Klondike the function asks two questions in order.</p>
 <p>First, if the card is a single card that does not already sit on a foundation, can its suit's foundation take it? If so, that is the answer. Second, which of the seven columns accepts it? The columns are tried in index order with the empty ones moved to the end, so a card that fits on a real column never takes an empty one by accident. The column the card came from is skipped. If neither question has an answer, the function returns nothing, the card shakes and the soft refusal sound plays.</p>
 <p>A tap is a small decision, so the ladder is short on purpose. The player can still drag a card anywhere legal. The tap handles the common case, a card with exactly one good place.</p>`,
       },
       {
         id: 'freecell', h2: 'Why does FreeCell need a longer ladder?',
         html: `
-<p>FreeCell has two more kinds of place: four free cells and eight columns that can empty out. Its <code>autoDest</code> (<code>src/games/freecell/engine.ts</code> lines 135 to 159) walks four steps:</p>
+<p>FreeCell has two more kinds of place: four free cells and eight columns that can empty out. Its <code>autoDest</code> walks four steps:</p>
 ${code(`// 1. a single card goes home if its foundation takes it
 // 2. otherwise the first non-empty column it builds on
 // 3. otherwise a free cell, but only for a single card from a column,
@@ -147,16 +147,16 @@ ${code(`// 1. a single card goes home if its foundation takes it
         id: 'refuse', h2: 'Which moves does the helper refuse on purpose?',
         html: `
 <p>Several legal moves change nothing a player can see, and the helpers filter them out. In Klondike a king that already sits at the base of a column is not moved to another empty column. In FreeCell a whole column is not moved into an empty column, because the board would look the same with the move counter one higher. A card never moves from one cell to another, or from a column onto itself. FreeCell's <code>move()</code> returns nothing for the last three, so even a drag cannot make them. The Klondike king case is filtered only in the helpers, which is enough, since nobody drags a king there by accident.</p>
-<p>The keyboard path repeats the king filter in <code>validTargets</code>, with a code comment that a king at the bottom of a column gains nothing. The point of the duplication is consistency. A tap and the arrow keys offer the same set of moves, so a player who learns the rules on one input never meets a different rule on another.</p>
+<p>The keyboard path repeats the king filter in <code>validTargets</code>, with a code comment that a king at the bottom of a column gains nothing. A tap and the arrow keys offer the same set of moves, so a player who learns the rules on one input never meets a different rule on another.</p>
 <p>There is a human reason too. A helper that proposes a pointless move teaches the player to distrust the helper, and a counter that rises for no reason makes a tidy game look untidy. Refusing quietly is cheaper than explaining.</p>`,
       },
       {
         id: 'finish', h2: 'When does the Finish button appear?',
         html: `
 <p>The button is hidden until the game can prove the rest is mechanical. The test is different in each game, because the games lose in different ways.</p>
-<p><strong>Klondike</strong> (<code>engine.ts</code> line 241) asks three things: the game is not already won, the stock and the waste are both empty, and every column is face up, or empty. In Klondike the face-up cards of a column always form a descending run of alternating colours, since only legal moves build them. With nothing hidden and nothing left to turn over, the lowest card still on the table is therefore the bottom of its column, and its foundation is ready for it. That repeats until the table is clear, so the deal can no longer be lost.</p>
+<p><strong>Klondike</strong> asks three things: the game is not already won, the stock and the waste are both empty, and every column is face up, or empty. In Klondike the face-up cards of a column always form a descending run of alternating colours, since only legal moves build them. With nothing hidden and nothing left to turn over, the lowest card still on the table is therefore the bottom of its column, and its foundation is ready for it. That repeats until the table is clear, so the deal can no longer be lost.</p>
 <p><strong>Yukon</strong> cannot lean on that argument, because it lets a player move any face-up group. Its test adds the missing piece and checks that each column is in descending rank order from top to bottom.</p>
-<p><strong>FreeCell</strong> (lines 221 to 237) does not reason about shapes at all. It simulates. On copies of the foundations, the columns and the cells, it repeatedly sends any cell card or any column's bottom card to its foundation when the rank is next, and stops when nothing moves. The button shows only if all four foundations reach 13. Finish therefore never needs a free-cell trick: if the foundation moves alone cannot win, the button stays hidden and the player keeps playing.</p>
+<p><strong>FreeCell</strong> does not reason about shapes at all. It simulates. On copies of the foundations, the columns and the cells, it repeatedly sends any cell card or any column's bottom card to its foundation when the rank is next, and stops when nothing moves. The button shows only if all four foundations reach 13. Finish therefore never needs a free-cell trick: if the foundation moves alone cannot win, the button stays hidden and the player keeps playing.</p>
 <p>The check runs on every render, through <code>finishBtn.hidden = !canFinish(state)</code>. It is cheap, because the table never holds more than 52 cards.</p>`,
       },
       {
@@ -164,14 +164,14 @@ ${code(`// 1. a single card goes home if its foundation takes it
         html: `
 <p><code>finishStep</code> returns the state after the first card that can go home: Klondike and Yukon scan the columns left to right, FreeCell looks at the cells first and then the columns. The interface calls it in a loop with a 90 millisecond pause, <code>setTimeout(step, 90)</code>, and each step goes through the same <code>commit</code> path as a hand-made move. The cards fly one at a time, the move counter climbs, and the bell sound from ${N('game-sound-without-audio-files', 'the sound note')} rings for each card that goes home.</p>
 <p>Pausing is a feature. A finish that played in a single frame would look like a glitch, and the pause gives the player a moment to see which cards went where. The player can still read the table while it runs, since every step leaves a valid state behind.</p>
-<p>The tap and the Finish loop are shared logic across the ${A('/', 'Play5s games')}, not a feature of one table, which is why the same two buttons feel familiar in Klondike, FreeCell, Yukon and Forty Thieves. The next note, ${N('solitaire-hint-button-and-stuck-deals', 'how a solitaire Hint picks a move')}, uses the same engine functions in a different order.</p>`,
+<p>Each of the four solitaire games with a Finish button has its own version of the tap ladder and the Finish loop, built the same way, which is why the two buttons feel alike in Klondike, FreeCell, Yukon and Forty Thieves. The next note, ${N('solitaire-hint-button-and-stuck-deals', 'how a solitaire Hint picks a move')}, uses the same engine functions in a different order.</p>`,
       },
     ],
     sources: [
       ['Wikipedia, FreeCell (supermoves)', 'https://en.wikipedia.org/wiki/FreeCell', 'last edited 7 November 2026'],
       ['Wikipedia, Klondike (solitaire)', 'https://en.wikipedia.org/wiki/Klondike_(solitaire)', 'last edited 16 November 2026'],
       ['MDN, setTimeout()', 'https://developer.mozilla.org/en-US/docs/Web/API/Window/setTimeout', 'read 27 November 2026'],
-      ['Play5s source: klondike/engine.ts lines 180 to 253, freecell/engine.ts lines 60 to 253, yukon/engine.ts lines 213 to 222', null, 'read 27 November 2026'],
+      ['Play5s game code (not public)', null, 'read 27 November 2026'],
     ],
   },
 
@@ -182,7 +182,7 @@ ${code(`// 1. a single card goes home if its foundation takes it
     title: 'How a Solitaire Hint Picks a Move and Spots a Stuck Deal',
     h1: 'How a Solitaire Hint Picks a Move and Spots a Stuck Deal',
     meta: 'How the Play5s Hint button ranks moves in Klondike and FreeCell, why it points at a card instead of playing it, and how it decides a deal is stuck.',
-    blurb: 'A ordered list of moves, a copy of the deal that turns the whole stock, and a verdict that says stuck only after that.',
+    blurb: 'A short ordered search, a copy of the deal that turns the whole stock, and a verdict that says stuck only after that.',
     figure: 'hint',
     figureAlt: 'Two panels: the ordered list of moves Klondike Hint tries, from foundation moves down to turning the stock, and the loop that tests a copy of the deal through every stock turn before saying no useful move is left',
     caption: 'Left: the order in which Klondike Hint looks for a move. Right: how a request to draw is checked on a copy of the deal before the game admits nothing useful is left.',
@@ -192,7 +192,7 @@ ${code(`// 1. a single card goes home if its foundation takes it
       {
         id: 'rank', h2: 'In what order does Klondike look for a move?',
         html: `
-<p>A hint is only worth pressing if it tends to name the move a good player would make. Klondike's <code>hint()</code>, in <code>src/games/klondike/engine.ts</code> lines 199 to 226, is a short ordered search that returns the first hit:</p>
+<p>A hint is only worth pressing if it tends to name the move a good player would make. Klondike's <code>hint()</code> is a short ordered search that returns the first hit:</p>
 <ol>
 <li><strong>Any card to its foundation.</strong> The sources are the top of the waste and the bottom card of each column, and a card that fits its suit's foundation is always the answer.</li>
 <li><strong>A column's whole face-up run onto another column.</strong> The move starts at the first face-up card of the column, so it uncovers a face-down card or empties the column. A king that already sits at the base of its column with nothing hidden under it is skipped, because moving it gains nothing.</li>
@@ -205,7 +205,7 @@ ${code(`// 1. a single card goes home if its foundation takes it
       {
         id: 'stuck', h2: 'How does it know a deal is stuck?',
         html: `
-<p>Step 4 is not proof of anything. "Turn the stock" only says that the table has no move of its own, and the next card might supply one. Telling the player that the deal is stuck needs more, and <code>hasUsefulMove</code> (lines 229 to 238) does the work on a copy:</p>
+<p>Step 4 is not proof of anything. "Turn the stock" only says that the table has no move of its own, and the next card might supply one. Telling the player that the deal is stuck needs more, and <code>hasUsefulMove</code> does the work on a copy:</p>
 ${code(`export function hasUsefulMove(s: State): boolean {
   const x = clone(s);
   const turns = Math.ceil((x.stock.length + x.waste.length) / x.mode) + 1;
@@ -222,7 +222,7 @@ ${code(`export function hasUsefulMove(s: State): boolean {
       {
         id: 'freecell', h2: 'How is FreeCell Hint different?',
         html: `
-<p>FreeCell has too many legal moves to try them in a fixed scan. <code>legalMoves</code> (<code>src/games/freecell/engine.ts</code> lines 162 to 181) lists every legal move and prunes duplicates first: one free cell is as good as another, so only the first free cell is a destination, and one empty column is as good as another. Cell to cell, a column onto itself and a whole column into an empty column are dropped as well. The hint then picks from what is left by a five-step preference, written as comments in the source:</p>
+<p>FreeCell has too many legal moves to try them in a fixed scan. <code>legalMoves</code> lists every legal move and prunes duplicates first: one free cell is as good as another, so only the first free cell is a destination, and one empty column is as good as another. Cell to cell, a column onto itself and a whole column into an empty column are dropped as well. The hint then picks from what is left by a five-step preference, written as comments in the source:</p>
 <table>
 <caption>FreeCell Hint preferences, in order</caption>
 <thead><tr><th scope="col">Rank</th><th scope="col">Move</th></tr></thead>
@@ -239,16 +239,16 @@ ${code(`export function hasUsefulMove(s: State): boolean {
       {
         id: 'show', h2: 'How is the answer shown?',
         html: `
-<p>Klondike's Hint names a card, not a destination. <code>doHint</code> in <code>klondike/ui.ts</code> (lines 347 to 357) marks the chosen card, and the cards that travel with it, with the <code>is-hint</code> class for 1.4 seconds, or the stock slot for 1.2 seconds, and plays the hint sound. It also writes a line such as "Try moving the 7 of hearts." into a live region for screen readers, the same mechanism described in ${N('drag-and-drop-cards-pointer-events', 'the dragging note')}. The same sentence is printed on the table for four seconds, for players who do not hear the live region. FreeCell's version goes one step further and lights the destination too, the card it would land on, the foundation slot, the free cell or the empty column, and the spoken line says where.</p>
+<p>Klondike's Hint names a card, not a destination. <code>doHint</code> marks the chosen card, and the cards that travel with it, with the <code>is-hint</code> class for 1.4 seconds, or the stock slot for 1.2 seconds, and plays the hint sound. It also writes a line such as "Try moving the 7 of hearts." into a live region for screen readers, the same mechanism described in ${N('drag-and-drop-cards-pointer-events', 'the dragging note')}. The stuck message, and the reason when Undo is refused, are also printed on the table for four seconds. FreeCell's version goes one step further and lights the destination too, the card it would land on, the foundation slot, the free cell or the empty column, and the spoken line says where.</p>
 <p>Hint never changes the game. <code>doHint</code> does not call the commit path, and the engine's score table has no entry for a hint, so pressing it costs no points and no moves. The guide covers the player's side in ${G('undo-and-hint', "the page on Undo and Hint")}.</p>
-<p>On 27 November 2026, 49 of the 51 open games have a Hint button. The games gathered on ${A('/card-games/', 'the card-game hub')} use ordered-search hints like these, and the number puzzles use something different: a solver that can give a reason. ${N('minesweeper-safe-first-click-solver-hints', 'Minesweeper')}, ${N('sudoku-unique-solution-technique-levels', 'Sudoku')} and ${N('nonogram-line-solver-dynamic-programming', 'Nonogram')} each explain a hint by the rule that forces the move, because for those games a hint without a reason is just an answer.</p>`,
+<p>On 27 November 2026, 49 of the 51 open games have a Hint button. Hearts, which sits on ${A('/card-games/', 'the card-game hub')}, takes a third approach: its Hint asks the computer player what it would pass or play in your seat. The number puzzles use something different again: a solver that can give a reason. ${N('minesweeper-safe-first-click-solver-hints', 'Minesweeper')}, ${N('sudoku-unique-solution-technique-levels', 'Sudoku')} and ${N('nonogram-line-solver-dynamic-programming', 'Nonogram')} each explain a hint by the rule that forces the move, because for those games a hint without a reason is just an answer.</p>`,
       },
     ],
     sources: [
       ['Wikipedia, Klondike (solitaire)', 'https://en.wikipedia.org/wiki/Klondike_(solitaire)', 'last edited 16 November 2026'],
       ['Wikipedia, FreeCell', 'https://en.wikipedia.org/wiki/FreeCell', 'last edited 7 November 2026'],
       ['MDN, ARIA live regions', 'https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Guides/Live_regions', 'last modified 11 September 2026'],
-      ['Play5s source: klondike/engine.ts lines 199 to 238, freecell/engine.ts lines 121 to 218, klondike/ui.ts lines 347 to 361, i18n/ui/en.ts lines 101 to 107', null, 'read 27 November 2026'],
+      ['Play5s game code (not public)', null, 'read 27 November 2026'],
     ],
   },
 
@@ -261,6 +261,7 @@ ${code(`export function hasUsefulMove(s: State): boolean {
     meta: 'How Play5s Minesweeper places mines after the first tap, opens areas, handles long-press flags and chording, and finds hints and no-guess boards with a solver.',
     blurb: 'Mines placed after the first tap, three layers of deduction, and a solver that cannot see the mines.',
     figure: 'mines',
+    figureIn: 'layers',
     figureAlt: 'A row of three revealed numbers 1, 2 and 1 above five closed cells, with the subtraction that shows cells two and four are mines and cells one, three and five are safe',
     caption: 'The classic 1-2-1 along a wall. Subtracting one number from another leaves a single unknown cell, and the rest follows.',
     lede: `<strong>Play5s Minesweeper places its mines only after the first tap, keeps the tapped cell and its neighbours clear, and uses one solver for three jobs: the Hint button, the chord check and the No-guess mode.</strong> The solver reads only the numbers the player can see, in three layers of deduction, so a hint is always fair. No-guess boards are made by testing a layout with that solver and moving mines out of any spot where it stalls.`,
@@ -269,7 +270,7 @@ ${code(`export function hasUsefulMove(s: State): boolean {
       {
         id: 'first', h2: 'Why is the first tap always safe?',
         html: `
-<p>The board does not exist until the player touches it. <code>createGame</code> builds empty arrays and a flag, <code>generated</code>, set to false. The first <code>applyOpen</code> call sees that flag and only then places the mines (<code>src/games/minesweeper/engine.ts</code> lines 413 to 426). The placement function builds a safe zone from the tapped cell and its neighbours, takes every other cell as a pool, shuffles the first <em>mine count</em> entries of the pool with a partial Fisher-Yates pass, and marks those cells as mines.</p>
+<p>The board does not exist until the player touches it. <code>createGame</code> builds empty arrays and a flag, <code>generated</code>, set to false. The first <code>applyOpen</code> call sees that flag and only then places the mines. The placement function builds a safe zone from the tapped cell and its neighbours, takes every other cell as a pool, shuffles the first <em>mine count</em> entries of the pool with a partial Fisher-Yates pass, and marks those cells as mines.</p>
 <p>The safe zone is the useful part. Wikipedia's ${ext('https://en.wikipedia.org/wiki/Minesweeper_(video_game)', 'Minesweeper article')} notes that in some variants the first click is guaranteed to be safe, and some further guarantee that every adjacent cell is safe as well. Play5s does both. The first tap lands on a zero, so it opens an area, and a player never begins with a lonely number and a guess.</p>
 <p>A flag before the first tap is refused for the same reason: there is no board to flag yet. After that, opening a cell runs a breadth-first fill. Every zero cell opens its eight neighbours, skipping flagged cells and mines, and the queue continues through any new zeros. The game is won when the number of opened cells equals the number of safe cells. The remaining mines are then flagged automatically, so the counter lands on zero.</p>
 <table>
@@ -293,26 +294,26 @@ ${code(`export function hasUsefulMove(s: State): boolean {
       {
         id: 'layers', h2: 'How does the solver deduce a safe cell?',
         html: `
-<p>The solver, <code>src/games/minesweeper/solver.ts</code>, receives a view of the board, one number per cell: 0 to 8 for an opened number, -1 for a closed cell, -2 for a cell already known to be a mine. It never receives the real mine layout. <code>deduceStep</code> tries three layers and stops at the first that finds something:</p>
+<p>The solver receives a view of the board, one number per cell: 0 to 8 for an opened number, -1 for a closed cell, -2 for a cell already known to be a mine. It never receives the real mine layout. <code>deduceStep</code> tries three layers and stops at the first that finds something:</p>
 <ol>
 <li><strong>Counting.</strong> If every mine is already accounted for, all closed cells are safe. If the closed cells exactly equal the mines left, they are all mines. Then, for each opened number, the solver subtracts the mines it already knows about. If nothing remains, the unknown neighbours are safe. If the remainder equals the unknown neighbours, they are all mines. Anything in between becomes a <em>constraint</em>: these cells hold exactly this many mines.</li>
 <li><strong>Subtraction.</strong> For two constraints A and B that share a cell, the solver compares the cells that belong to only one of them. If B needs as many more mines than A as B has private cells, then every private cell of B is a mine and every private cell of A is safe. This one rule handles the patterns players name, such as 1-2-1 and 1-1 on a wall, without recursion.</li>
 <li><strong>Enumeration.</strong> The frontier is split into connected pieces, and for each piece of at most 20 cells (<code>MAX_COMPONENT_CELLS</code>) the solver tries every consistent assignment of mines, capped at 12,000 recursion nodes. A cell that is a mine in every solution is a mine, and one that is a mine in none is safe. The total mine count is added to the checks, which matters near the end of a game.</li>
 </ol>
-<p>The picture above shows layer 2 on the textbook case. With the numbers 1, 2 and 1 above five closed cells, the first number says its three cells hold one mine and the second says its own three hold two. Subtracting leaves the fourth cell with one more mine than the first, which can only mean a mine at the fourth and none at the first. The same step from the other side finds the second cell as a mine and the fifth as safe.</p>`,
+<p>The picture shows layer 2 on the textbook case. With the numbers 1, 2 and 1 above five closed cells, the first number says its three cells hold one mine and the second says its own three hold two. Subtracting leaves the fourth cell with one more mine than the first, which can only mean a mine at the fourth and none at the first. The same step from the other side finds the second cell as a mine and the fifth as safe.</p>`,
       },
       {
         id: 'hint', h2: 'Why can the Hint button not cheat?',
         html: `
 <p>The hint calls <code>findLogicalHint</code>, which builds its view only from the cells the player has opened. It ignores the player's flags, so a wrong flag cannot steer it, and it runs up to eight passes of <code>deduceStep</code>, adding the mines it proves as it goes. It prefers, in order, a proven safe cell that is still closed, a proven mine that is not yet flagged, and finally a number that is ready to chord, and for that last one it checks that every flag around the number is itself proven. If none of the three exists it returns nothing, because the numbers on the board do not prove any move.</p>
-<p>That fairness is deliberate. A hint that peeked at the board would sometimes point to a safe cell that no amount of reasoning could justify, and the player would learn nothing from it. A hint made from visible numbers is a lesson: every one can be reproduced with a pencil. The same idea shapes the hints in ${N('sudoku-unique-solution-technique-levels', 'Sudoku')}, where a hint names the technique, and the other logic puzzles. The overview of ${N('solitaire-hint-button-and-stuck-deals', 'how a card Hint works')} shows the contrast with a ordered list.</p>`,
+<p>That fairness is deliberate. A hint that peeked at the board would sometimes point to a safe cell that no amount of reasoning could justify, and the player would learn nothing from it. A hint made from visible numbers is a lesson: every one can be reproduced with a pencil. The same idea shapes the hints in ${N('sudoku-unique-solution-technique-levels', 'Sudoku')}, where a hint names the technique, and the other logic puzzles. The overview of ${N('solitaire-hint-button-and-stuck-deals', 'how a card Hint works')} shows the contrast: a card Hint walks a fixed list of moves.</p>`,
       },
       {
         id: 'noguess', h2: 'How is a board made so that it never needs a guess?',
         html: `
-<p>The fourth mode, No-guess, is 16 by 16 with 40 mines and a promise: a player who reasons correctly never has to gamble. The generator keeps the promise by testing, not by construction. <code>generateBoard</code> (lines 256 to 329) works in a loop of up to 24 attempts. Each attempt places a fresh layout with the safe zone around the first tap, then asks <code>solveKnownBoard</code> to play it from that tap using only the deduction layers above. If the solver finishes, the board is accepted.</p>
+<p>The fourth mode, No-guess, is 16 by 16 with 40 mines and a promise: a player who reasons correctly never has to gamble. The generator keeps the promise by testing, not by construction. <code>generateBoard</code> works in a loop of up to 24 attempts. Each attempt places a fresh layout with the safe zone around the first tap, then asks <code>solveKnownBoard</code> to play it from that tap using only the deduction layers above. If the solver finishes, the board is accepted.</p>
 <p>If the solver stalls, it reports the cells where it stopped: the stalled frontier and the closed cells beyond it, which no number touches. The generator then moves one mine from the stuck frontier to a safe cell in the unreachable interior, or the reverse, and tries again. It allows ten such swaps per attempt. Moving a mine away from the frontier breaks a local 50-50, and moving it into the interior hides it from the numbers. The comment in the source credits this idea to Simon Tatham's Portable Puzzle Collection, and calls the case where all 24 attempts fail extremely rare, under one in ten thousand.</p>
-<p>The check runs once, at the moment the first tap lands, because that is when the safe zone is known. The other three modes skip it and place mines in a single pass. Try the four modes among the ${A('/puzzle-games/', 'play5s.com/puzzle-games/')} and compare how the opening feels.</p>`,
+<p>The check runs once, at the moment the first tap lands, because that is when the safe zone is known. The other three modes skip it and place mines in a single pass. The four modes are on the Minesweeper page, which is ${A('/puzzle-games/', 'one of the puzzles on Play5s')}, and No-guess is the one where the check above runs.</p>`,
       },
     ],
     sources: [
@@ -320,7 +321,7 @@ ${code(`export function hasUsefulMove(s: State): boolean {
       ['MDN, contextmenu event', 'https://developer.mozilla.org/en-US/docs/Web/API/Element/contextmenu_event', 'last modified 26 October 2026'],
       ['MDN, Navigator.vibrate()', 'https://developer.mozilla.org/en-US/docs/Web/API/Navigator/vibrate', 'last modified 30 November 2025'],
       ['MDN, Pointer events', 'https://developer.mozilla.org/en-US/docs/Web/API/Pointer_events', 'last modified 7 October 2026'],
-      ['Play5s source: minesweeper/engine.ts lines 39 to 329 and 413 to 600, minesweeper/solver.ts lines 51 to 640, minesweeper/ui.ts lines 686 to 760', null, 'read 27 November 2026'],
+      ['Play5s game code (not public)', null, 'read 27 November 2026'],
     ],
   },
 
@@ -341,7 +342,7 @@ ${code(`export function hasUsefulMove(s: State): boolean {
       {
         id: 'unique', h2: 'How do you check that a puzzle has exactly one solution?',
         html: `
-<p>A Sudoku is only fair if it has one answer. Proving that by hand is hard, but a program can count: search for solutions and stop as soon as the count reaches two. <code>countSolutions(board, limit = 2)</code> in <code>src/games/sudoku/generator.ts</code> (lines 183 to 262) does exactly that, and a puzzle is accepted when it returns 1.</p>
+<p>A Sudoku is only fair if it has one answer. Proving that by hand is hard, but a program can count: search for solutions and stop as soon as the count reaches two. <code>countSolutions(board, limit = 2)</code> does exactly that, and a puzzle is accepted when it returns 1.</p>
 <p>The solver keeps the state in three small arrays of 9 integers, one per row, column and box. Each integer is a bit mask, with bit 0 for the digit 1 up to bit 8 for the digit 9. A cell's candidates are the digits not yet used by its row, its column or its box, which is a bitwise OR of three masks and a complement. MDN's pages on ${ext('https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Bitwise_AND', 'bitwise operators')} and the typed ${ext('https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Uint16Array', '<code>Uint16Array</code>')} describe the tools. A lookup table of 512 entries gives the number of set bits, so counting a cell's candidates is one array read.</p>
 <p>The search picks the empty cell with the fewest candidates, the <em>minimum remaining values</em> rule, and stops looking the moment it finds a cell with a single candidate. It places a digit, flips three bits, recurses, and flips them back. As soon as <code>solutions</code> reaches the limit, the loops break. Wikipedia's page on ${ext('https://en.wikipedia.org/wiki/Sudoku_solving_algorithms', 'Sudoku solving algorithms')} describes plain backtracking, and the fewest-candidates rule is the standard way to keep it short: dead ends appear early because the most constrained cell is tried first.</p>`,
       },
@@ -380,14 +381,14 @@ ${code(`export function hasUsefulMove(s: State): boolean {
 </tbody>
 </table>
 <p>The grader adds the weights of every step it takes into a score and remembers the highest tier it needed. The level follows the peak, not the sum: tier 1 only is Easy, tier 2 Medium, tier 3 Hard, tiers 4 and 5 Expert. If the solver stalls with cells left, no technique in the list can move, and the puzzle is Evil. Using the peak is a fair choice because one X-Wing makes a puzzle harder than a hundred singles, and the sum would hide it.</p>
-<p>A puzzle that misses its target level is not shown at that level. The generator tries again, up to the attempt budget in the table, and a grid that never hits the exact tier is kept only as the nearest one.</p>`,
+<p>The digger tries up to the attempt budget in the table and keeps the first grid that lands exactly on the target level. If none does, it keeps the closest one.</p>`,
       },
       {
         id: 'hint', h2: 'How does the Hint button explain itself?',
         html: `
-<p>The hint reuses the grader. <code>findLogicalHint</code> (lines 1016 to 1083) first compares the player's digits with the solution and returns an error hint for the first digit that disagrees: "Check row 3, column 7: 4 does not fit the solution." This comes first so that a logic hint never builds on a mistake. Without errors it runs the human solver from the current grid and returns the first placement it finds. If an elimination such as a pair or a pointing triple came before the placement, the hint reports that technique and the row, column or box where it works, with a line like "Hint (Hidden Single in row 4): try 6 at row 4, column 2."</p>
+<p>The hint reuses the grader. <code>findLogicalHint</code> first compares the player's digits with the solution and returns an error hint for the first digit that disagrees: "Check row 3, column 7: 4 does not fit the solution." This comes first so that a logic hint never builds on a mistake. Without errors it runs the human solver from the current grid and returns the first placement it finds. If an elimination such as a pair or a pointing triple came before the placement, the hint reports that technique and the row, column or box where it works, with a line like "Hint (Hidden Single in row 4): try 6 at row 4, column 2."</p>
 <p>For Evil grids the human solver may stall. The hint then falls back to the most constrained empty cell and gives its digit from the solution, labelled as a logical chain. Every other hint teaches a real technique, which is why the button is worth pressing more than once. A hint that only said "put a 6 here" would finish the puzzle. A hint that says where to look makes the next one easier to find without it.</p>
-<p>Both checks, uniqueness and grading, sit in plain functions with no page code, so one file feeds the puzzle, the grader and the hint, and no level is ever sorted by hand. The project's own description of what it offers is on ${A('/about/', 'the About page at Play5s')}. For the same idea applied to a different grid, see ${N('nonogram-line-solver-dynamic-programming', 'the Nonogram line solver')}.</p>`,
+<p>Both checks, uniqueness and grading, sit in plain functions with no page code, so one file feeds the puzzle, the grader and the hint, and no level is ever sorted by hand. For the same idea applied to a different grid, see ${N('nonogram-line-solver-dynamic-programming', 'the Nonogram line solver')}.</p>`,
       },
     ],
     sources: [
@@ -395,7 +396,7 @@ ${code(`export function hasUsefulMove(s: State): boolean {
       ['SudokuWiki, Strategy Families', 'https://www.sudokuwiki.org/Strategy_Families', 'last modified 30 June 2025'],
       ['MDN, Bitwise AND (&)', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Bitwise_AND', 'last modified 23 November 2026'],
       ['MDN, Uint16Array', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Uint16Array', 'last modified 26 October 2026'],
-      ['Play5s source: sudoku/generator.ts lines 183 to 262, 435 to 470, 522 to 570, 949 to 1083 and 1160 to 1245, i18n/ui/en.ts lines 1495 to 1509', null, 'read 27 November 2026'],
+      ['Play5s game code (not public)', null, 'read 27 November 2026'],
     ],
   },
 
@@ -423,7 +424,7 @@ ${code(`export function hasUsefulMove(s: State): boolean {
       {
         id: 'dp', h2: 'Why a table instead of trying every placement?',
         html: `
-<p>A 20-cell line with five runs has many placements, and a puzzle asks for the same answer over and over as the rows and columns inform each other. <code>solveLine</code> (<code>src/games/nonogram/engine.ts</code> lines 178 to 242) avoids the explosion with a table, in the spirit of ${ext('https://en.wikipedia.org/wiki/Dynamic_programming', 'dynamic programming')}. The question "can the groups from index g on be placed in the cells from position pos on?" depends only on those two numbers, so the answer is stored the first time it is computed.</p>
+<p>A 20-cell line with five runs has many placements, and a puzzle asks for the same answer over and over as the rows and columns inform each other. <code>solveLine</code> avoids the explosion with a table, in the spirit of ${ext('https://en.wikipedia.org/wiki/Dynamic_programming', 'dynamic programming')}. The question "can the groups from index g on be placed in the cells from position pos on?" depends only on those two numbers, so the answer is stored the first time it is computed.</p>
 ${code(`const dp = (pos, g) => {
   if (pos === n) return g === k;
   if (n - pos < minNeed[g]) return false;      // not enough room left
@@ -445,8 +446,8 @@ ${code(`const dp = (pos, g) => {
       {
         id: 'propagate', h2: 'How do rows and columns help each other?',
         html: `
-<p><code>solveByLineLogic</code> (lines 249 to 313) runs the line solver on every row, writes what it learns into the board, and marks the crossing columns as dirty. Then it does the columns, and marks rows dirty for any cell that changed. It repeats until a full pass changes nothing. A line that is not dirty is skipped, so a solved region costs nothing. If any line has no legal placement at all, the function reports a contradiction. If the pass ends with every cell decided, the puzzle is solved, and the function also reports how many passes it took.</p>
-<p>That count has a use. A puzzle that falls to a single sweep is boring, so on the 10, 15 and 20 sizes the builder asks for at least two passes, and gives up the requirement only after many attempts.</p>
+<p><code>solveByLineLogic</code> runs the line solver on every row, writes what it learns into the board, and marks the crossing columns as dirty. Then it does the columns, and marks rows dirty for any cell that changed. It repeats until a full pass changes nothing. A line that is not dirty is skipped, so a solved region costs nothing. If any line has no legal placement at all, the function reports a contradiction. If the pass ends with every cell decided, the puzzle is solved, and the function also reports how many passes it took.</p>
+<p>The pass count matters for one reason: a puzzle that falls to a single sweep is boring, so on the 10, 15 and 20 sizes the builder asks for at least two passes, and gives up the requirement only after many attempts.</p>
 <p>The same function guarantees fairness. A puzzle solved by line logic alone has no point where the player must guess, and a line-solvable grid has exactly one solution, since each step was forced. That guarantee, not a hand check, is how a Play5s Nonogram is accepted, whatever the size from 5 by 5 up to 20 by 20.</p>`,
       },
       {
@@ -458,15 +459,15 @@ ${code(`const dp = (pos, g) => {
       {
         id: 'hint', h2: 'How do hints and crossed-off clues use the same solver?',
         html: `
-<p>The Hint button (<code>hint</code>, lines 869 to 950) first looks for mistakes: a filled cell where the solution is blank, or a cross where it is filled. Then it runs <code>solveLine</code> on every row and column with the player's own marks as input and keeps the first cell that the line proves. A cell the solver proves filled comes before a cell it proves blank. The message names the line, for instance "Row 4 forces row 4, column 6 to be filled." The player sees which row or column to study, not only a square to press.</p>
-<p>The clue numbers have a quieter helper. <code>lineClueStatus</code> compares the runs the player has made with the clue and greys out the clue numbers that are satisfied. It scans from the left and from the right, crossing off a clue only when a run of that length is closed by a border or a cross mark. A line with a longer run than any clue, or more filled cells than the clue total, is flagged as over. The same logic is written as plain functions, so any size of puzzle gets it. The puzzles live among the ${A('/puzzle-games/', 'logic puzzles')} of the portal, and the row-by-row reasoning here is the cousin of the technique ladder in ${N('sudoku-unique-solution-technique-levels', 'the Sudoku note')}.</p>`,
+<p>The Hint button (<code>hint</code>) first looks for mistakes: a filled cell where the solution is blank, or a cross where it is filled. Then it runs <code>solveLine</code> on every row and column with the player's own marks as input and keeps the first cell that the line proves. A cell the solver proves filled comes before a cell it proves blank. The message names the line, for instance "Row 4 forces row 4, column 6 to be filled." The player sees which row or column to study, not only a square to press.</p>
+<p><code>lineClueStatus</code> compares the runs the player has made with the clue and greys out the clue numbers that are satisfied. It scans from the left and from the right, crossing off a clue only when a run of that length is closed by a border or a cross mark. A line with a longer run than any clue, or more filled cells than the clue total, is flagged as over. The same logic is written as plain functions, so any size of puzzle gets it. The row-by-row reasoning here is the cousin of the technique ladder in ${N('sudoku-unique-solution-technique-levels', 'the Sudoku note')}.</p>`,
       },
     ],
     sources: [
       ['Wikipedia, Nonogram', 'https://en.wikipedia.org/wiki/Nonogram', 'last edited 10 November 2026'],
       ['Wikipedia, Dynamic programming', 'https://en.wikipedia.org/wiki/Dynamic_programming', 'last edited 13 November 2026'],
       ['MDN, Uint8Array', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Uint8Array', 'last modified 26 October 2026'],
-      ['Play5s source: nonogram/engine.ts lines 25 to 40, 178 to 313, 428 to 535, 591 to 674 and 869 to 950', null, 'read 27 November 2026'],
+      ['Play5s game code (not public)', null, 'read 27 November 2026'],
     ],
   },
 
@@ -488,7 +489,7 @@ ${code(`const dp = (pos, g) => {
         id: 'shots', h2: 'What is a shot, and how do you count one?',
         html: `
 <p>A single checker on a point is a <em>blot</em>. An opponent hits it by landing a checker on that point, and the hit sends it back to the bar. Wikipedia's ${ext('https://en.wikipedia.org/wiki/Backgammon', 'backgammon article')} defines the rules of hitting. How likely a hit is depends on how many of the 36 equally likely dice rolls let the opponent do it. Players call each hitting roll a <em>shot</em>.</p>
-<p>The count has two parts. If the hitter is six points or fewer behind the blot, any roll with a die of exactly that distance hits it directly: 11 rolls out of 36. Combination shots need both dice, or the repeated die of a double. A roll of 5 and 1 hits at distance six by moving 5 and then 1, or the other way round, but only if the point where the first checker would stop is not held by two opposing checkers. The code, <code>hitMask</code> in <code>src/games/backgammon/bot.ts</code> lines 75 to 93, handles all of this. For distances up to 24 it precomputes two tables, <code>DIRECT</code> and <code>COMBO</code>, at start-up. A double can hit at multiples of its pip value, up to four steps, and every intermediate point must be open. A non-double needs one of its two orders to pass through an open point.</p>
+<p>The count has two parts. If the hitter is six points or fewer behind the blot, any roll with a die of exactly that distance hits it directly: 11 rolls out of 36. Combination shots need both dice, or the repeated die of a double. A roll of 5 and 1 hits at distance six by moving 5 and then 1, or the other way round, but only if the point where the first checker would stop is not held by two opposing checkers. The code, <code>hitMask</code> handles all of this. For distances up to 24 it precomputes two tables, <code>DIRECT</code> and <code>COMBO</code>, at start-up. A double can hit at multiples of its pip value, up to four steps, and every intermediate point must be open. A non-double needs one of its two orders to pass through an open point.</p>
 <p>The figure shows the answers when nothing is blocked: a blot six away is hit by 17 of the 36 rolls, one eight away by 6. Those are the numbers backgammon players learn as a first lesson. The program computes them from the same rules instead of storing them.</p>`,
       },
       {
@@ -501,13 +502,13 @@ ${code(`const dp = (pos, g) => {
       {
         id: 'risk', h2: 'How do shots turn into a loss in pips?',
         html: `
-<p>A blot that is hit costs its owner the distance it had already travelled and the tempo of having to enter again. <code>blotRisk</code> (lines 96 to 117) sets that cost at <code>25 - q + 6 + 2.2 * oppHome</code> pips for a blot on point q, where the last term adds 2.2 for every home-board point the opponent already holds, since each one makes re-entering harder. Blots that no opposing checker can reach any more are skipped as safe.</p>
+<p>A blot that is hit costs its owner the distance it had already travelled and the tempo of having to enter again. <code>blotRisk</code> sets that cost at <code>25 - q + 6 + 2.2 * oppHome</code> pips for a blot on point q, where the last term adds 2.2 for every home-board point the opponent already holds, since each one makes re-entering harder. Blots that no opposing checker can reach any more are skipped as safe.</p>
 <p>The expected loss is then an average over all 36 rolls. For each roll, the program takes the worst cost among the blots that roll can hit, so a roll is counted once, at its most expensive victim, and the 36 numbers are summed and divided by 36. The result is a single figure in pips that goes straight into the evaluation. It is a plain expectation, so it compares risks that look unlike each other, such as one blot at distance 6 against two blots at distance 9.</p>`,
       },
       {
         id: 'eval', h2: 'What does the evaluation add up?',
         html: `
-<p><code>evalPos</code> (lines 162 to 180) scores a position for the player who has just moved, in pips, so every term has the same unit. Wikipedia's article describes the ${ext('https://en.wikipedia.org/wiki/Backgammon', 'pip count')} as the measure of a racing lead. The program starts from that difference and adds the rest:</p>
+<p><code>evalPos</code> scores a position for the player who has just moved, in pips, so every term has the same unit. Wikipedia's article describes the ${ext('https://en.wikipedia.org/wiki/Backgammon', 'pip count')} as the measure of a racing lead. The program starts from that difference and adds the rest:</p>
 <ul>
 <li><strong>Pip lead:</strong> the opponent's pip count minus the player's. In a pure race, with no contact left, this and a small bonus per checker borne off are all that count.</li>
 <li><strong>Structure:</strong> a table of values for points held by two or more checkers, in which the 6-point and the 5-point are worth most, then the bar point, anchors in the opponent's home board are rewarded, a run of three or more adjacent points earns a bonus that grows with its square, and a stack of more than three on one point is penalised, except on the 6, 8 and 13 points. The opponent's structure counts against the player at 0.85.</li>
@@ -522,14 +523,14 @@ ${code(`const dp = (pos, g) => {
         html: `
 <p>The levels choose among the plays the evaluation ranks. <strong>Easy</strong> adds random noise of up to 16 pips to every score, skips the threat term and never doubles. <strong>Normal</strong> plays the best-scoring play. <strong>Sharp</strong> takes the top three plays that lie within 5 pips of the best score, except in a pure race, then looks at the opponent's replies: for each of the 21 distinct rolls, weighted 1 for doubles and 2 for the others so the weights make 36, it finds the opponent's best answer by the quick evaluation and scores the position after it. The final order blends the shallow score with 0.9 of that deeper number. That second look is the only search the program does, and it covers one ply.</p>
 <p>The doubling cube follows from a win probability. In a race, the chance to win comes from a normal distribution of the pip difference, with a few pips for the roll and a spread that grows with the square root of the race length. With contact it is a squashed version of the evaluation. The normal curve is evaluated with the polynomial that Abramowitz and Stegun give as equation 7.1.26, listed among the ${ext('https://en.wikipedia.org/wiki/Error_function', 'approximations of the error function')}. Normal and Sharp double when the chance to win is at least 72 and 69 percent, never above 97, and accept a double from 22 and 25 percent. Easy never doubles and accepts from 12.</p>
-<p>For the game itself, see the board games gathered at ${A('/board-games/', 'play5s.com/board-games/')}. For another opponent that thinks in a browser tab, ${N('chess-engine-browser-tab-node-budget', 'the chess note')} explains why Play5s limits search by nodes instead of seconds.</p>`,
+<p>Backgammon is one of ${A('/board-games/', 'five board games')} open on 27 November 2026, next to chess, Gomoku, Tic Tac Toe and Long Nardy. For another opponent that thinks in a browser tab, ${N('chess-engine-browser-tab-node-budget', 'the chess note')} explains why Play5s limits search by nodes instead of seconds.</p>`,
       },
     ],
     sources: [
       ['Wikipedia, Backgammon', 'https://en.wikipedia.org/wiki/Backgammon', 'last edited 26 November 2026'],
       ['Wikipedia, Error function (approximations of Abramowitz and Stegun)', 'https://en.wikipedia.org/wiki/Error_function', 'last edited 9 October 2026'],
       ['MDN, Bitwise OR (|)', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Bitwise_OR', 'last modified 23 November 2026'],
-      ['Play5s source: backgammon/bot.ts lines 1 to 265', null, 'read 27 November 2026'],
+      ['Play5s game code (not public)', null, 'read 27 November 2026'],
     ],
   },
 ];

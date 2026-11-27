@@ -74,7 +74,7 @@ ${noindex ? '' : jsonld(graph)}
 <nav aria-label="Site">${nav('/releases/', 'Release log')}${nav('/notes/', 'Developer notes')}</nav>
 </div></header>
 <main id="main" tabindex="-1">
-${body}
+${body.replace(/<pre>/g, '<pre tabindex="0">')}
 </main>
 <footer class="foot"><div class="foot-in">
 <p>Developer notes and release log for Play5s, written by the Play5s developers. Updated <time datetime="${SITE.updated}">${SITE.updatedLabel}</time>.</p>
@@ -202,7 +202,7 @@ function notePage(n, i) {
   const prev = NOTES[i - 1], next = NOTES[i + 1];
   const sections = n.sections.map((s) => `<section id="${s.id}" aria-labelledby="${s.id}-h">
 <h2 id="${s.id}-h">${esc(s.h2)}</h2>
-${s.id === n.sections[0].id ? figure(n.figure, n.figureAlt, n.caption) : ''}
+${s.id === (n.figureIn || n.sections[0].id) ? figure(n.figure, n.figureAlt, n.caption) : ''}
 ${s.html.trim()}
 </section>`).join('\n');
   const sources = `<aside class="sources" aria-labelledby="src-${n.slug}"><h2 id="src-${n.slug}">Sources</h2><ol>${n.sources.map(([t, u, when]) => `<li>${u ? `<a href="${u}" rel="noopener">${esc(t)}</a>` : esc(t)}. <span class="when">${esc(when)}.</span></li>`).join('')}</ol></aside>`;

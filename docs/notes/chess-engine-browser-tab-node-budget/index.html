@@ -57,7 +57,7 @@
 
 <p>The board is a 0x88 array. The <a href="https://www.chessprogramming.org/0x88" rel="noopener">0x88 representation</a> gives each square a number of rank times 16 plus file, so a1 is 0 and h8 is 119. The second nibble of every index is a gap that doubles as a guard: a move that steps off the board lands on a number with a bit set in <code>0x88</code>, and one bitwise test rejects it.</p>
 <p>Moves are plain integers, with the origin square in the low bits, the target above it, then promotion and flag bits:</p>
-<pre><code>// move = from | to &lt;&lt; 7 | promo &lt;&lt; 14 | flags &lt;&lt; 17
+<pre tabindex="0"><code>// move = from | to &lt;&lt; 7 | promo &lt;&lt; 14 | flags &lt;&lt; 17
 const F_CAP = 1, F_EP = 2, F_CASTLE = 4, F_DOUBLE = 8;</code></pre>
 <p>Nothing is allocated in the hot loop. Making a move pushes one record of 13 integers onto a preallocated <code>Int32Array</code> undo stack, and unmaking pops it. A Zobrist hash is kept in two 32-bit halves, and the positional part of the evaluation is added and subtracted during make and unmake, so evaluating a position is a constant-time read instead of a scan of 64 squares. The generator produces pseudo-legal moves and a quick test removes those that leave the king attacked, a check that looks only along rays from the king through the square just vacated.</p>
 </section>
@@ -74,7 +74,7 @@ const F_CAP = 1, F_EP = 2, F_CASTLE = 4, F_DOUBLE = 8;</code></pre>
 <li><strong>Evaluation</strong> with Tomasz Michniewski's <a href="https://www.chessprogramming.org/Simplified_Evaluation_Function" rel="noopener">Simplified Evaluation Function</a>: material and piece-square tables, with the king's table blended from middlegame to endgame by game phase. A bishop-pair bonus and a "mop-up" term that herds a lone king toward the edge help the engine actually finish a won ending.</li>
 </ul>
 <p>The budget check sits at the top of both the main search and quiescence:</p>
-<pre><code>nodes++;
+<pre tabindex="0"><code>nodes++;
 if (nodes &gt; budget) { aborted = true; return 0; }
 
 // at the root, after each iteration:

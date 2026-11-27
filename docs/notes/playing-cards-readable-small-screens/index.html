@@ -71,7 +71,7 @@
 <li>The body is the normal face, drawn smaller and centred at x 60.</li>
 </ul>
 <p>The body reuses the same pip table as the large face rather than a second set of positions. Only a few constants change:</p>
-<pre><code>const SM = { suitY: 59, cx: 60, px: 0.95, pipY: 98.5, py: 0.8,
+<pre tabindex="0"><code>const SM = { suitY: 59, cx: 60, px: 0.95, pipY: 98.5, py: 0.8,
              pip: 16, artY: 94, court: 0.79 };
 
 // the same standard layout, squeezed 5% sideways and 20% vertically
@@ -83,7 +83,7 @@ body = PIPS[rank].map(([x, y, flip]) =&gt;
 <h2 id="layers-h">How does one SVG hold two faces?</h2>
 
 <p>Each face is one SVG with two groups inside it, <code>kl-big</code> for the large drawing and <code>kl-small</code> for the compact one. CSS shows exactly one of them:</p>
-<pre><code>.kl-small { display: none; }
+<pre tabindex="0"><code>.kl-small { display: none; }
 .kl-board.is-small .kl-big   { display: none; }
 .kl-board.is-small .kl-small { display: inline; }</code></pre>
 <p>Every game measures its card width after layout and puts <code>is-small</code> on the board when the width is under 66 pixels (62 in Briscola and Durak). Italian and Spanish decks have a single drawing that works at every size, so they were left alone. One class on one element flips every card at once, so a resize never redraws a face.</p>
