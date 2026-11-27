@@ -4,8 +4,19 @@ Release log and developer notes for [Play5s](https://play5s.com/), a set of free
 
 Published at https://play5s-games.github.io/
 
-- **Release log:** what players got each day, from 21 November 2026. https://play5s-games.github.io/releases/
-- **Developer notes:** card faces on small screens, game sound without audio files, a chess engine in a browser tab, and one game page in 11 languages. https://play5s-games.github.io/notes/
+- **[Release log](https://play5s-games.github.io/releases/):** what players got each day, from 21 November 2026.
+- **[Developer notes](https://play5s-games.github.io/notes/):**
+  - [Playing cards that stay readable on small screens](https://play5s-games.github.io/notes/playing-cards-readable-small-screens/)
+  - [Game sound without audio files](https://play5s-games.github.io/notes/game-sound-without-audio-files/)
+  - [A chess engine in a browser tab, on a node budget](https://play5s-games.github.io/notes/chess-engine-browser-tab-node-budget/)
+  - [One game page in eleven languages](https://play5s-games.github.io/notes/one-game-page-eleven-languages/)
+
+## Where Play5s lives
+
+- **[play5s.com](https://play5s.com/)**: the games. Shelves for [solitaire](https://play5s.com/solitaire/), [card games](https://play5s.com/card-games/), [board games](https://play5s.com/board-games/) and [puzzles](https://play5s.com/puzzle-games/); [who makes Play5s](https://play5s.com/about/).
+- **[Play5s Player Guide](https://play5s-guide.pages.dev/)**: step-by-step help for the site itself, such as [keyboard shortcuts](https://play5s-guide.pages.dev/keyboard-shortcuts/) and [picking up a saved game](https://play5s-guide.pages.dev/continue-saved-game/).
+- **[This site](https://play5s-games.github.io/)**: the release log and developer notes.
+- **[Play5s on GitHub](https://github.com/play5s-games)**: the organization page.
 
 ## How the site is built
 
