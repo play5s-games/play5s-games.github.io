@@ -18,7 +18,7 @@ const icon = readFileSync(join(ROOT, 'public/icon.svg'), 'utf8');
 const items = [
   ['home', HOME.h1, 'Free classic browser games, day by day'],
   ['releases', RELEASES.h1, 'Games, languages and changes, 21 to 27 November 2026'],
-  ['notes', 'Developer notes', 'Cards, sound, chess and 11 languages'],
+  ['notes', 'Developer notes', 'Cards, solitaire, puzzles, chess and backgammon'],
   ...NOTES.map((n) => [n.slug, n.h1, 'Play5s developer note']),
 ];
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');

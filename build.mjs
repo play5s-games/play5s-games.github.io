@@ -24,7 +24,7 @@ const jsonld = (graph) => `<script type="application/ld+json">${JSON.stringify({
 const pages = []; // { path, html }
 
 const baseNodes = () => [
-  { '@type': 'Organization', '@id': ORG_ID, name: 'Play5s', url: 'https://play5s.com/', logo: { '@type': 'ImageObject', url: 'https://play5s.com/brand/icon-512.png', width: 512, height: 512 } },
+  { '@type': 'Organization', '@id': ORG_ID, name: 'Play5s', url: 'https://play5s.com/', logo: { '@type': 'ImageObject', url: 'https://play5s.com/brand/icon-512.png', width: 512, height: 512 }, sameAs: ['https://github.com/play5s-games'] },
   { '@type': 'WebSite', '@id': WEBSITE_ID, url: `${SITE.url}/`, name: SITE.name, inLanguage: 'en', publisher: { '@id': ORG_ID }, about: { '@id': MAIN_SITE_ID } },
 ];
 
@@ -92,6 +92,7 @@ const figure = (key, alt, caption) => {
 };
 const thumb = (key) => FIGURES[key]().replace(/role="img" aria-label="[^"]*"/, 'aria-hidden="true" focusable="false"');
 const mins = (n) => Math.max(1, Math.round(n.words / 220));
+const NUM = { 4: 'Four', 5: 'Five', 6: 'Six', 7: 'Seven', 8: 'Eight', 9: 'Nine', 10: 'Ten', 11: 'Eleven', 12: 'Twelve' };
 
 // compute word counts first
 NOTES.forEach((n) => {
@@ -107,7 +108,7 @@ function homePage() {
 <section class="hero" aria-labelledby="home-h1">
 <div>
 <h1 id="home-h1">${esc(HOME.h1)}</h1>
-<p class="lede"><strong><a href="https://play5s.com/">Play5s</a> is a set of free classic games that run in the browser, and these pages record how it grows and how it is built.</strong> The release log lists what players got each day. The developer notes explain the techniques behind card faces, game sound, a chess engine and an 11-language game page.</p>
+<p class="lede"><strong><a href="https://play5s.com/">Play5s</a> is a set of free classic games that run in the browser, and these pages record how it grows and how it is built.</strong> The release log lists what players got each day. The developer notes explain the techniques behind card faces, game sound, a chess engine, an 11-language game page, solitaire helpers, Minesweeper, Sudoku, Nonogram and a backgammon opponent.</p>
 <ul class="facts" aria-label="Play5s in numbers">
 <li><b>51</b>games open on 27 November 2026</li>
 <li><b>11</b>languages, English and ten more</li>
@@ -118,7 +119,7 @@ function homePage() {
 </section>
 <section class="band" aria-labelledby="notes-h">
 <h2 id="notes-h">Developer notes</h2>
-<p>Four short technical write-ups from the Play5s code, each with dated sources. They describe what the games do today and why.</p>
+<p>${NUM[NOTES.length] || NOTES.length} short technical write-ups from the Play5s code, each with dated sources. They describe what the games do today and why.</p>
 <ul class="cards">
 ${cards}
 </ul>
@@ -126,7 +127,7 @@ ${cards}
 <section class="band doc" aria-labelledby="what-h" style="max-width:none">
 <h2 id="what-h">What Play5s is</h2>
 <p>Play5s makes free classic games you can play in your browser. The promise is in the name: you should be playing within five seconds of arriving, with no download, no account and nothing standing in front of the game. The games are Play5s's own versions of classics whose rules belong to everyone, such as solitaire, hearts, sudoku and chess, and they are built for touch first and work with a mouse and keyboard too.</p>
-<p>On 27 November 2026, 51 games were open: ten solitaire games, thirty card games, six puzzles and five board games. Each game has its own page, and the pages come in English, Japanese, Portuguese, Polish, French, Russian, German, Spanish, Italian, Korean and Swedish. The project's own description is on the ${'<a href="https://play5s.com/about/">About Play5s</a>'} page.</p>
+<p>On 27 November 2026, 51 games were open: ten solitaire games, thirty card games, six puzzles and five board games. Each game has its own page, and the pages come in English, Japanese, Portuguese, Polish, French, Russian, German, Spanish, Italian, Korean and Swedish. The project's own description is on the ${'<a href="https://play5s.com/about/">About Play5s</a>'} page. The source of these pages is public under <a href="https://github.com/play5s-games">Play5s on GitHub</a>.</p>
 </section>
 </div>`;
   const graph = [
@@ -174,13 +175,13 @@ ${days}
 
 // ---------------------------------------------------------------- notes index
 function notesIndex() {
-  const title = 'Play5s Developer Notes: Cards, Sound, Chess, Languages';
-  const meta = 'Four technical notes from the Play5s code: readable card faces on phones, game sound without audio files, a chess engine in a tab, and 11 languages in one page.';
+  const title = 'Play5s Developer Notes: Solitaire, Puzzles, Chess, Cards';
+  const meta = 'Eleven technical notes from the Play5s code: card faces, sound, chess, languages, solitaire taps and hints, Minesweeper, Sudoku, Nonogram, backgammon.';
   const items = NOTES.map((n) => `<li class="card"><a href="/notes/${n.slug}/">${thumb(n.figure)}<span class="body"><h2 style="font-size:20px;margin:0 0 6px">${esc(n.short)}</h2><p>${esc(n.blurb)}</p><span class="mins">${mins(n)} min read</span></span></a></li>`).join('\n');
   const body = `<div class="sheet"><div class="doc" style="max-width:none">
 ${crumbs([['/', 'Home'], [null, 'Developer notes']])}
 <h1>Developer notes</h1>
-<p class="lede"><strong>Four technical notes from the Play5s code, each with dated sources.</strong> They cover how card faces stay readable on a phone, how the games make their own sound, how a chess opponent thinks inside a browser tab, and how one game page holds 11 languages.</p>
+<p class="lede"><strong>${NUM[NOTES.length] || NOTES.length} technical notes from the Play5s code, each with dated sources.</strong> They cover how card faces stay readable on a phone, how the games make their own sound, how a chess opponent thinks inside a browser tab, how one game page holds 11 languages, how solitaire taps, drags, hints and Finish work, how Minesweeper, Sudoku and Nonogram check their puzzles, and how a backgammon opponent counts risk.</p>
 <ul class="cards">
 ${items}
 </ul>

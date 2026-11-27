@@ -1,4 +1,5 @@
-// Hand-drawn SVG figures for the four notes. No third-party artwork. Colours are the Play5s palette.
+// Hand-drawn SVG figures for the notes. No third-party artwork. Colours are the Play5s palette.
+import { MORE, MORE_NARROW } from './figures2.mjs';
 const INK = '#2A1B0F', NAVY = '#14306E', RED = '#D7261E', YEL = '#FFCE1F', PAPER = '#FFF8E8', WHITE = '#FFFFFF', BLUE = '#1F4FB4', SOFT = '#5A3E26';
 const SUIT = {
   h: 'M5 9.2C1.9 7 .4 5.4.4 3.4A2.4 2.4 0 0 1 5 2.3a2.4 2.4 0 0 1 4.6 1.1C9.6 5.4 8.1 7 5 9.2z',
@@ -236,3 +237,6 @@ export const NARROW = {
     return wrap('0 0 400 330', b, 'Control bar at five fit steps, from full labels to icon-only buttons and a smaller mode label');
   },
 };
+
+Object.assign(FIGURES, MORE);
+Object.assign(NARROW, MORE_NARROW);

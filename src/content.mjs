@@ -1,4 +1,5 @@
 // All page text for the Play5s developer pages. Pages are plain HTML strings; build.mjs checks title and meta lengths, headings and links.
+import { MORE_NOTES } from './notes2.mjs';
 
 export const SITE = {
   url: 'https://play5s-games.github.io',
@@ -20,7 +21,7 @@ const code = (s) => `<pre><code>${esc(s.trim())}</code></pre>`;
 export const HOME = {
   title: 'Play5s Release Log and Developer Notes',
   h1: 'Play5s release log and developer notes',
-  meta: 'What changed on Play5s day by day, plus four technical notes on card faces, game sound, a browser chess engine and an 11-language game page.',
+  meta: 'What changed on Play5s day by day, plus eleven technical notes on card faces, sound, chess, languages, solitaire, logic puzzles and backgammon.',
   ogLine: 'Release log and developer notes',
 };
 
@@ -499,3 +500,5 @@ if (mode && over()) { hud.classList.add('kl-fit4'); /* then shrink the label to 
     ],
   },
 ];
+
+NOTES.push(...MORE_NOTES);
